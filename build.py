@@ -135,7 +135,7 @@ EXHIBITS = [
          medium="A conference paper and a presentation", credit="InDecarb 2026",
          span=7, drop=0,
          tried="We presented our phase-change storage paper at InDecarb 2026 and hoped for the best paper award.",
-         broke="The award went to an industry case study. My team suspected foul play. I don't: it was a good case study, and it was probably more relevant to the room than our paper.",
+         broke="The award went to an industry case study. It was a good one, and it was probably more relevant to the room than our paper.",
          kept="Good results do not explain themselves. I need to get much better at presenting and explaining my own work, and I am working on it.",
          stands=""),
     dict(slug="nsss", room="failure", acc="F-2025.02", kind="Failure",
@@ -475,7 +475,9 @@ def build_exhibit(e):
     prev, nxt = group[i - 1], group[(i + 1) % len(group)]
     roomname = ROOM[e["room"]][2]
     sections = []
-    if e["room"] == "failure":
+    if e.get("quiet"):
+        sections.append(f'<section><p>{e_(e["tried"])}</p></section>')
+    elif e["room"] == "failure":
         for h, k in (("What I tried", "tried"), ("Where it broke", "broke"), ("What I kept", "kept")):
             if e.get(k):
                 sections.append(f'<section><h2>{h}</h2><p>{e_(e[k])}</p></section>')
@@ -491,7 +493,7 @@ def build_exhibit(e):
         L = BY[e["link"]]
         sections.append(f'<p class="ext">See it now: <a href="{r}exhibits/{L["slug"]}/">{e_(L["title"])}</a></p>')
     main = f"""
-<p class="crumb"><a href="{r}{ROOM[e['room']][1]}">{roomname}</a></p>
+<p class="crumb"><a href="{r}{ROOM[e['room']][1]}">{roomname}</a><span>Object {i + 1} of {len(group)}</span></p>
 <article class="exhibit">
   <div class="ex-object">{frame(e, big=True)}</div>
   <div class="ex-text">
@@ -514,7 +516,7 @@ def build_404():
   <p class="lede">There is nothing at this address. The <a href="/">foyer</a> has a floor plan of every room that is open.</p>
 </section>"""
     # absolute root links because 404 can be served at any depth
-    return page("foyer", 0, "Room closed · Swastik D. Patnaik", "Page not found.", main).replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/').replace('href=""', 'href="/"').replace('href="trying/', 'href="/trying/').replace('href="failure/', 'href="/failure/').replace('href="reading-room/', 'href="/reading-room/').replace('href="visitor-desk/', 'href="/visitor-desk/')
+    return page("none", 0, "Room closed · Swastik D. Patnaik", "Page not found.", main).replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/').replace('href=""', 'href="/"').replace('href="trying/', 'href="/trying/').replace('href="failure/', 'href="/failure/').replace('href="reading-room/', 'href="/reading-room/').replace('href="visitor-desk/', 'href="/visitor-desk/')
 
 
 def write(path, text):

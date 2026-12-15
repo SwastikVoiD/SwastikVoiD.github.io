@@ -254,7 +254,7 @@ main { padding: 0 var(--pad); }
 .skills dd { margin: 6px 0 0; font-size: 16px; color: var(--muted); }
 
 /* ---------- one object */
-.crumb { padding-top: 28px; font-size: 16px; color: var(--muted); }
+.crumb { padding-top: 28px; font-size: 16px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; }
 .crumb a { text-decoration: none; }
 .crumb a::before { content: "\2190\00a0"; }
 .exhibit { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(36px, 5vw, 88px); padding: clamp(28px, 4vw, 56px) 0 var(--gap); align-items: start; }
