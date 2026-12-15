@@ -7,8 +7,22 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a || a.origin !== location.origin) return;
-    try { sessionStorage.setItem('vt', JSON.stringify([e.clientX, e.clientY])); } catch (_) {}
+    try {
+      sessionStorage.setItem('vt', JSON.stringify([e.clientX, e.clientY]));
+      // the object that should fly to the next page: the one clicked, or the one this page shows
+      const own = a.closest('.work, .hung')?.querySelector('[data-obj]')
+        || (document.body.classList.contains('exhibit-page') && !a.closest('.ex-nav') ? document.querySelector('.ex-object [data-obj]') : null);
+      sessionStorage.setItem('vto', own ? own.dataset.obj : '');
+    } catch (_) {}
   }, { capture: true });
+  const named = (slug) => slug && document.querySelector(`[data-obj="${CSS.escape(slug)}"]`);
+  addEventListener('pageswap', (e) => {
+    if (!e.viewTransition) return;
+    try {
+      const n = named(sessionStorage.getItem('vto'));
+      if (n) { n.style.viewTransitionName = 'obj'; e.viewTransition.finished.finally(() => { n.style.viewTransitionName = ''; }); }
+    } catch (_) {}
+  });
   addEventListener('pagereveal', (e) => {
     if (!e.viewTransition) return;
     try {
@@ -16,6 +30,9 @@
       if (p && (p[0] || p[1])) { root.style.setProperty('--vx', p[0] + 'px'); root.style.setProperty('--vy', p[1] + 'px'); }
       else { root.style.setProperty('--vx', '50%'); root.style.setProperty('--vy', '30%'); }
       sessionStorage.removeItem('vt');
+      const n = named(sessionStorage.getItem('vto'));
+      sessionStorage.removeItem('vto');
+      if (n) { n.style.viewTransitionName = 'obj'; e.viewTransition.finished.finally(() => { n.style.viewTransitionName = ''; }); }
     } catch (_) {}
   });
 

@@ -284,7 +284,7 @@ def placard(e, r, link=True, heading="h3"):
 def frame(e, big=False):
     cls = "case" if e["room"] == "failure" else "frame"
     q = " quiet" if e.get("quiet") else ""
-    return (f'<div class="{cls}{q}{" big" if big else ""}" style="view-transition-name:o-{e["slug"]}">'
+    return (f'<div class="{cls}{q}{" big" if big else ""}" data-obj="{e["slug"]}">'
             f'{svg(e["slug"], e["title"])}</div>')
 
 
@@ -390,7 +390,7 @@ def build_trying():
     walls = "".join(work(e, r) for e in TRYING)
     main = f"""
 <section class="room-head">
-  <h1 class="room-title" style="view-transition-name:room-title">Gallery of Trying</h1>
+  <h1 class="room-title">Gallery of Trying</h1>
   <p class="lede">Everything here was an attempt. Some are finished, some are still on the bench, and a few changed shape halfway. Each label says what I tried and where it stands.</p>
 </section>
 <div class="filters" role="group" aria-label="Show objects by field">{chips}</div>
@@ -405,7 +405,7 @@ def build_failure():
     walls = "".join(work(e, r) for e in FAILURE)
     main = f"""
 <section class="room-head">
-  <h1 class="room-title" style="view-transition-name:room-title">Museum of Failure</h1>
+  <h1 class="room-title">Museum of Failure</h1>
   <p class="lede">Most portfolios leave failure out. This room keeps it in. Each object here went wrong in some way, and each label says what broke and what I kept.</p>
 </section>
 <section class="hang wide cases" aria-label="Objects">{walls}</section>
@@ -422,7 +422,7 @@ def build_reading():
         for t, a, v, st, s in PAPERS)
     main = f"""
 <section class="room-head">
-  <h1 class="room-title" style="view-transition-name:room-title">Reading Room</h1>
+  <h1 class="room-title">Reading Room</h1>
   <p class="lede">Papers and reviews, from control theory to star formation. Most are under review, so copies are on request: write to <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 </section>
 <ol class="papers">{rows}</ol>
@@ -439,7 +439,7 @@ def build_desk():
     sk = "".join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in SKILLS)
     main = f"""
 <section class="room-head">
-  <h1 class="room-title" style="view-transition-name:room-title">Visitor desk</h1>
+  <h1 class="room-title">Visitor desk</h1>
   <p class="lede">Mechanical engineer by degree, space person by choice.</p>
 </section>
 <section class="desk-grid">
