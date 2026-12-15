@@ -1,6 +1,9 @@
 # swastikvoid.github.io
 
-Personal portfolio of Swastik D. Patnaik — mechanical engineering, VIT Vellore.
+The portfolio of Swastik D. Patnaik, built as a small museum: a gallery of trying and a museum of failure.
+Served by GitHub Pages at https://swastikvoid.github.io.
 
-Single self-contained page (`index.html`), served by GitHub Pages at https://swastikvoid.github.io.
-Same design language as the SEDS VIT test build: Tektur / Doto / Martian Mono, live sky over Vellore drawn from the Yale Bright Star Catalogue.
+- Content and page templates: `build.py`. Line drawings: `drawings.py`.
+- Run `python3 build.py` after any change; it writes every page.
+- Design notes: `DESIGN.md`.
+- Fonts: Gloock and Hanken Grotesk, self-hosted under the SIL Open Font License (`assets/fonts`).
