@@ -357,6 +357,11 @@ def build_foyer():
     q = BY["best-paper"]
     main = f"""
 <section class="hero">
+  <a class="hung" href="{r}exhibits/{BY["pcm-storage"]["slug"]}/" aria-label="Newest object: {e_(BY["pcm-storage"]["title"])}">
+    <svg class="wire" viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true"><path d="M150 2L18 72M150 2L282 72"/><circle cx="150" cy="3" r="3"/></svg>
+    {frame(BY["pcm-storage"])}
+    <span class="hung-label">Newest object: {e_(BY["pcm-storage"]["title"])}</span>
+  </a>
   <h1 class="wall"><span>A museum of failure</span> <span>and a gallery of trying.</span></h1>
   <div class="hero-foot">
     <p class="lede">I'm Swastik, a mechanical engineering student at VIT Vellore. This is my work, hung on walls: the projects that worked, the ones that didn't, and what each one taught me.</p>
