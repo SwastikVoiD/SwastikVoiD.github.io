@@ -366,6 +366,111 @@ def build_index():
 
 
 # =====================================================================
+# E. Assembly drawing: the portfolio as a general-assembly sheet.
+# =====================================================================
+AS = "assembly"
+AS_PARTS = [  # balloon, field, y offset when exploded
+    ("Software", "Feed manifold"), ("Robotics", "Injector plate"), ("Materials", "Chamber liner"),
+    ("Space science", "Chamber"), ("Thermal", "Cooling jacket"), ("Propulsion", "Nozzle"),
+]
+
+
+def as_exploded():
+    # an engine-like stack, drawn part by part; each part is a <g> that moves apart on scroll
+    shapes = [
+        '<rect x="150" y="0" width="100" height="30"/><path d="M130 15h20M250 15h20M200 -18v18"/>',
+        '<rect x="120" y="0" width="160" height="14"/><circle cx="140" cy="7" r="3"/><circle cx="260" cy="7" r="3"/><path d="M160 4h80M160 10h80" class="thin"/>',
+        '<rect x="135" y="0" width="130" height="90" class="thin"/><path d="M150 10v70M250 10v70" class="dash"/>',
+        '<rect x="125" y="0" width="150" height="100"/><path d="M125 50h150" class="axisl"/>',
+        '<rect x="112" y="0" width="176" height="80" class="thin"/><path d="M112 20h176M112 60h176" class="thin"/><path d="M288 30h22v20h-22" class="thin"/>',
+        '<path d="M150 0h100L222 40Q200 52 178 40Z"/><path d="M178 40Q200 52 222 40L290 150H110Z"/><path d="M110 150h180" class="dash"/>',
+    ]
+    gaps = [0, 30, 44, 44, 54, 144]
+    out = []
+    for i, ((field, part), sh) in enumerate(zip(AS_PARTS, shapes)):
+        bx = 340 if i % 2 == 0 else 40
+        out.append(f'<g class="part" style="--i:{i}" transform="translate(0 {gaps[i] + 30})"><g class="mv">{sh}'
+                   f'<g class="tag"><path d="M{290 if i % 2 == 0 else 110} 20L{bx - (14 if i % 2 == 0 else -14)} 20" class="leader"/>'
+                   f'<circle cx="{bx}" cy="20" r="14" class="balloon"/><text x="{bx}" y="25" text-anchor="middle" class="bn">{i + 1}</text>'
+                   f'<text x="{bx + (22 if i % 2 == 0 else -22)}" y="25" text-anchor="{"start" if i % 2 == 0 else "end"}" class="pn">{e_(field).upper()}</text></g></g></g>')
+    out.append('<path d="M200 -20V600" class="axisl"/>')
+    return f'<svg class="exploded" viewBox="-60 -30 560 640" role="img" aria-label="Exploded view of an engine, each part labelled with a field I work in">{"".join(out)}</svg>'
+
+
+def as_frame(inner, title, sheet, rev="C"):
+    zones_x = "".join(f"<span>{n}</span>" for n in range(1, 9))
+    zones_y = "".join(f"<span>{c}</span>" for c in "ABCDEF")
+    return f"""<div class="sheet">
+  <div class="zx top">{zones_x}</div><div class="zy left">{zones_y}</div><div class="zy right">{zones_y}</div><div class="zx bottom">{zones_x}</div>
+  <div class="field">{inner}
+    <table class="titleblock"><tr><th>Drawn by</th><td>S. D. Patnaik</td><th>Sheet</th><td>{sheet}</td></tr>
+    <tr><th>Title</th><td colspan="3" class="tb-title">{e_(title)}</td></tr>
+    <tr><th>Institution</th><td>VIT Vellore, Mech. Eng.</td><th>Rev</th><td>{rev}</td></tr></table>
+  </div>
+</div>"""
+
+
+def as_nav(cur):
+    items = [("ga", "General assembly", f"/versions/{AS}/"), ("rev", "Revisions", f"/versions/{AS}/revisions/"),
+             ("notes", "Notes", f"/versions/{AS}/notes/"), ("about", "Drawn by", f"/versions/{AS}/about/")]
+    return (f'<header class="as-head"><a class="as-name" href="/versions/{AS}/">Swastik D. Patnaik</a><nav>'
+            + "".join(f'<a href="{h}"{" aria-current=page" if k == cur else ""}>{n}</a>' for k, n, h in items) + "</nav></header>")
+
+
+def as_page(cur, main, title, desc, cls=""):
+    body = f"""{as_nav(cur)}<main id="main">{main}</main>
+<footer class="as-foot">{' '.join(f'<span>{x}</span>' for x in social())}</footer>"""
+    return shell(AS, title, desc, body, cls)
+
+
+def build_assembly():
+    rows = "".join(f"""<tr><td class="bal">{AS_PARTS.index(next(p for p in AS_PARTS if p[0] == e['kind'])) + 1}</td><td>{e['acc']}</td>
+<td><a href="/versions/{AS}/d/{e['slug']}/">{e_(e['title'])}</a></td><td>{e_(e.get('medium', ''))}</td><td>{e_(e['year'])}</td><td>{e_(e['status'])}</td></tr>""" for e in sorted(TRY, key=lambda e: [p[0] for p in AS_PARTS].index(e['kind'])))
+    revs = "".join(f"""<tr><td class="bal r">{chr(65 + i)}</td><td><a href="/versions/{AS}/d/{e['slug']}/">{e_(e['title'])}</a></td><td>{e_(e['broke'])}</td><td>{e_(e['kept'])}</td><td>{e_(e['year'])}</td></tr>""" for i, e in enumerate(FAIL))
+    inner = f"""<div class="ga">
+  <div class="ga-text">
+    <p class="as-k">General assembly, all parts shown</p>
+    <h1>Swastik D. Patnaik, taken apart.</h1>
+    <p class="lede">Mechanical engineering student at VIT Vellore, working on propulsion, thermal systems and space instruments. Each part of this drawing is a field I work in. The parts list below says what went into each one, and the revision block records what went wrong.</p>
+    <p class="as-k">Scroll to explode the assembly</p>
+  </div>
+  <div class="ga-draw">{as_exploded()}</div>
+</div>"""
+    main = as_frame(inner, "Portfolio, general assembly", "1 of 2") + f"""
+<section class="bom" aria-labelledby="bom-h"><h2 id="bom-h">Parts list</h2>
+<div class="tbl"><table><thead><tr><th>Item</th><th>Part no.</th><th>Description</th><th>Material and process</th><th>Year</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="bom" aria-labelledby="rev-h"><h2 id="rev-h">Revisions</h2><p class="sub">Every drawing has a revision block. This one records the failures: what changed, and why.</p>
+<div class="tbl"><table class="revtab"><thead><tr><th>Rev</th><th>Item</th><th>What went wrong</th><th>What changed</th><th>Year</th></tr></thead><tbody>{revs}</tbody></table></div></section>"""
+    write(f"versions/{AS}/index.html", as_page("ga", main, "Swastik D. Patnaik: general assembly", "The portfolio of Swastik D. Patnaik as an assembly drawing.", "home"))
+    write(f"versions/{AS}/revisions/index.html", as_page("rev", f"""<section class="bom first"><h1 class="pg">Revisions</h1><p class="sub">The failures, recorded the way drawings record changes.</p>
+<div class="tbl"><table class="revtab"><thead><tr><th>Rev</th><th>Item</th><th>What went wrong</th><th>What changed</th><th>Year</th></tr></thead><tbody>{revs}</tbody></table></div></section>""",
+        "Revisions · Swastik D. Patnaik", "Failures and what changed."))
+    write(f"versions/{AS}/notes/index.html", as_page("notes", f'<section class="bom first"><h1 class="pg">Notes</h1>{post_list(f"/versions/{AS}/", "as")}</section>', "Notes · Swastik D. Patnaik", "Notes."))
+    prov = "".join(f'<tr><td>{e_(w)}</td><td>{e_(r)}</td><td>{e_(o)}</td></tr>' for w, r, o, d in A.PROVENANCE)
+    write(f"versions/{AS}/about/index.html", as_page("about", f"""<section class="bom first"><h1 class="pg">Drawn by</h1>
+<p class="lede">Mechanical engineer by degree, space person by choice. A summer at the Physical Research Laboratory in Ahmedabad, cooling scientific cameras for astronomy, settled what I want: to work where engineering meets space science. I coordinate projects across 15+ student chapters for SEDS India.</p>
+<p class="lede">Looking for summer 2027 research in propulsion, thermal systems and space instrumentation: <a href="mailto:{EMAIL}">{EMAIL}</a></p>
+<div class="tbl"><table><thead><tr><th>When</th><th>Role</th><th>Where</th></tr></thead><tbody>{prov}</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Tools</th><th>Detail</th></tr></thead><tbody>{''.join(f'<tr><td>{a}</td><td>{b}</td></tr>' for a, b in A.SKILLS)}</tbody></table></div></section>""",
+        "Drawn by · Swastik D. Patnaik", "About."))
+    allx = TRY + FAIL
+    for i, e in enumerate(allx):
+        prev, nxt = allx[i - 1], allx[(i + 1) % len(allx)]
+        failed = e in FAIL
+        notes = [e["tried"]] + (e.get("notes") or []) + ([e["broke"], e["kept"]] if failed else [e["stands"]])
+        inner = f"""<div class="det">
+  <div class="det-draw" data-obj="{e['slug']}"><p class="as-k">Detail {e['acc']}{' · revised' if failed else ''}</p>{svg(e['slug'], e['title'])}</div>
+  <div class="det-notes"><h1>{e_(e['title'])}</h1><p class="as-k">Notes</p><ol>{''.join(f'<li>{e_(n)}</li>' for n in notes if n)}</ol>
+  <p class="as-k">Material and process</p><p>{e_(e.get('medium', ''))}</p><p class="as-k">Credit</p><p>{e_(e.get('credit', ''))}</p></div>
+</div>"""
+        main = as_frame(inner, e["title"], f"{e['acc']}", "A" if not failed else "B") + f"""
+<nav class="as-turn"><a href="/versions/{AS}/d/{prev['slug']}/" data-key="ArrowLeft">&larr; {e_(prev['title'])}</a><a href="/versions/{AS}/d/{nxt['slug']}/" data-key="ArrowRight">{e_(nxt['title'])} &rarr;</a></nav>"""
+        write(f"versions/{AS}/d/{e['slug']}/index.html", as_page("rev" if failed else "ga", main, f"{e['title']} · Swastik D. Patnaik", e["tried"], "det-page"))
+    for p in A.POSTS:
+        write(f"versions/{AS}/notes/{p['slug']}/index.html", as_page("notes", f'<article class="bom first"><h1 class="pg">{e_(p["title"])}</h1><p class="sub">{e_(p["date"])}</p>{p["body"]}</article>', p["title"], p["summary"]))
+
+
+# =====================================================================
 # Picker
 # =====================================================================
 def build_picker():
@@ -373,6 +478,7 @@ def build_picker():
         ("Museum", "/", "museum", "Rooms with painted walls; projects hung as framed drawings with museum labels; a Museum of Failure. The version live at the main address now."),
         ("Notebook", f"/versions/{NB}/", "notebook", "An engineering computation pad: green grid paper, Given / Find / Result for every project, failures crossed out in red with a margin note."),
         ("Mission timeline", f"/versions/{TR}/", "trajectory", "Every project on a timeline by field and year, finished or still flying, with failures as anomaly reports. Hover a mark to see its drawing. A sortable telemetry table."),
+        ("Assembly drawing", f"/versions/{AS}/", "assembly", "The portfolio as an engineering drawing: an exploded engine whose parts pull apart as you scroll, a parts list for every project, and a revision block for the failures."),
         ("Index", f"/versions/{IX}/", "index", "One big list of everything. Hover a line and its drawing follows the pointer while the page takes the colour of its field."),
     ]
     items = "".join(f'<li><a href="{h}"><img class="pv" src="/versions/shots/{k}.png" alt="" width="720" height="450" loading="lazy"><b>{n}</b><span>{e_(d)}</span></a></li>' for n, h, k, d in cards)
@@ -394,8 +500,8 @@ a:hover .pv{{transform:translateY(-4px)}}
 .pv-trajectory{{background:#F4F5F1 linear-gradient(160deg,transparent 48%,#14213D 48% 50%,transparent 50%)}}
 .pv-index{{background:#23306B linear-gradient(#EDEDE9 0 0) 0 30%/100% 2px no-repeat}}
 </style></head><body>
-<h1>Four versions of the site</h1>
-<p>Same content, four designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
+<h1>Five versions of the site</h1>
+<p>Same content, five designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
 <ul>{items}</ul></body></html>""")
 
 
@@ -403,5 +509,6 @@ if __name__ == "__main__":
     build_notebook()
     build_trajectory()
     build_index()
+    build_assembly()
     build_picker()
     print("variants built")
