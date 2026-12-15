@@ -231,6 +231,20 @@ main { padding: 0 var(--pad); }
 .p-auth b { color: var(--ink); font-weight: 600; }
 .p-state { grid-column: 3; grid-row: 1; font-size: 15px; color: var(--brass); text-align: right; }
 
+.notes { padding-top: var(--gap); }
+.notes h2 { font-size: clamp(32px, 4vw, 48px); margin-bottom: 24px; }
+.notes .empty { font-size: 19px; color: var(--muted); max-width: 56ch; }
+.note-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.note-list a { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 40px; padding: 26px 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
+.n-date { font-size: 15px; color: var(--muted); grid-row: span 2; }
+.n-title { font-family: var(--serif); font-size: 28px; line-height: 1.15; }
+.n-sum { color: var(--muted); font-size: 17px; }
+.post { max-width: 720px; padding: 40px 0 0; }
+.post-title { font-size: clamp(44px, 6vw, 84px); max-width: 16ch; margin-bottom: 40px; }
+.post-body { font-size: 19px; line-height: 1.7; display: grid; gap: 20px; }
+.post-body h2 { font-size: 32px; margin-top: 20px; }
+.post-body img { width: 100%; height: auto; }
+
 /* ---------- visitor desk */
 .desk-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); padding-bottom: var(--gap); align-items: start; }
 .about { display: grid; gap: 22px; font-size: 19px; line-height: 1.65; max-width: 62ch; }

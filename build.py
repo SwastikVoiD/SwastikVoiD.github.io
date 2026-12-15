@@ -5,6 +5,39 @@ from drawings import svg
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 EMAIL = "swastikdpatnaik@gmail.com"
+# Engineering Instagram account: set to its full URL to show it everywhere, e.g. "https://www.instagram.com/<handle>/"
+INSTAGRAM = None
+
+
+def load_posts():
+    """Markdown posts from posts/*.md (newest first). Files starting with _ or README are skipped."""
+    import glob, re
+    try:
+        import markdown
+        md = lambda t: markdown.markdown(t, extensions=["extra"])
+    except ImportError:
+        md = lambda t: "".join(f"<p>{html.escape(p)}</p>" for p in t.split("\n\n") if p.strip())
+    out = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "posts", "*.md")), reverse=True):
+        name = os.path.basename(f)
+        if name.startswith("_") or name.lower() == "readme.md":
+            continue
+        text = open(f, encoding="utf-8").read()
+        meta = {}
+        m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+        if m:
+            for line in m.group(1).splitlines():
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    meta[k.strip()] = v.strip()
+            text = text[m.end():]
+        slug = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", name[:-3])
+        out.append(dict(slug=slug, title=meta.get("title", slug), date=meta.get("date", name[:10]),
+                        summary=meta.get("summary", ""), body=md(text)))
+    return out
+
+
+POSTS = load_posts()
 
 ROOMS = [
     # key, path, name, short line
@@ -187,8 +220,6 @@ PROVENANCE = [
      "Astronomy and Astrophysics Division. Thermoelectric cooling for scientific sCMOS cameras."),
     ("2025 to 2026", "Junior Core, Senior Core, then R&D Head", "SEDS VIT",
      "Led five or more technical events on space technology and ran the chapter's technical projects."),
-    ("July to August 2025", "Student intern", "India Space Labs (remote)",
-     "CanSat and CubeSat architecture, payload integration and small-satellite mission design."),
     ("February to September 2025", "Core team member", "Team RotorFPV",
      "Multirotor stability and aerodynamic simulation, propeller selection and control tuning."),
     ("2024 to 2028", "B.Tech, Mechanical Engineering", "VIT Vellore", ""),
@@ -259,6 +290,7 @@ def page(room, depth, title, desc, main, extra_class=""):
     <li><a href="mailto:{EMAIL}">{EMAIL}</a></li>
     <li><a href="https://github.com/SwastikVoiD">GitHub</a></li>
     <li><a href="https://www.linkedin.com/in/swastik813/">LinkedIn</a></li>
+    {f'<li><a href="{INSTAGRAM}">Instagram</a></li>' if INSTAGRAM else ''}
     <li>Vellore, India</li>
   </ul>
   <p class="fine">Every drawing on this site is a line drawing of the real object, made for it.</p>
@@ -426,9 +458,33 @@ def build_reading():
   <p class="lede">Papers and reviews, from control theory to star formation. Most are under review, so copies are on request: write to <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 </section>
 <ol class="papers">{rows}</ol>
+<section class="notes" aria-labelledby="notes-h">
+  <h2 id="notes-h">Notes and essays</h2>
+  {notes_html(r)}
+</section>
 <p class="room-exit">Next room: <a href="{r}visitor-desk/">Visitor desk</a></p>"""
     return page("reading", 1, "Reading Room · Swastik D. Patnaik",
                 "Papers and reviews by Swastik D. Patnaik.", main)
+
+
+def notes_html(r):
+    if not POSTS:
+        ig = f' Short engineering notes also go on <a href="{INSTAGRAM}">Instagram</a>.' if INSTAGRAM else ""
+        return f'<p class="empty">The first notes are being written: what broke, what I measured, what I would do differently.{ig}</p>'
+    return '<ol class="note-list">' + "".join(
+        f'<li><a href="{r}notes/{p["slug"]}/"><span class="n-date">{e_(p["date"])}</span>'
+        f'<span class="n-title">{e_(p["title"])}</span><span class="n-sum">{e_(p["summary"])}</span></a></li>' for p in POSTS) + '</ol>'
+
+
+def build_post(p):
+    r = rel(2)
+    main = f"""
+<p class="crumb"><a href="{r}reading-room/">Reading Room</a><span>{e_(p['date'])}</span></p>
+<article class="post">
+  <h1 class="room-title post-title">{e_(p['title'])}</h1>
+  <div class="post-body">{p['body']}</div>
+</article>"""
+    return page("reading", 2, f"{p['title']} · Swastik D. Patnaik", p.get("summary", ""), main)
 
 
 def build_desk():
@@ -535,4 +591,6 @@ if __name__ == "__main__":
     write("404.html", build_404())
     for ex in EXHIBITS:
         write(f"exhibits/{ex['slug']}/index.html", build_exhibit(ex))
+    for po in POSTS:
+        write(f"notes/{po['slug']}/index.html", build_post(po))
     print("built", 6 + len(EXHIBITS), "pages")
