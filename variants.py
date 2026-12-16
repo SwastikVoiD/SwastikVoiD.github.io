@@ -481,6 +481,12 @@ def build_picker():
         ("Assembly drawing", f"/versions/{AS}/", "assembly", "The portfolio as an engineering drawing: an exploded engine whose parts pull apart as you scroll, a parts list for every project, and a revision block for the failures."),
         ("Index", f"/versions/{IX}/", "index", "One big list of everything. Hover a line and its drawing follows the pointer while the page takes the colour of its field."),
     ]
+    sci = [
+        ("Ship computer", f"/versions/console/", "console", "An amber CRT terminal: it boots up, lists mission logs and incident reports, and takes typed commands (HELP, OPEN 3, MAIL). Schematics draw themselves on screen."),
+        ("Orrery", f"/versions/orrery/", "orrery", "Every project as a body orbiting a star, one ring per field, failures drifting in a red debris belt. Drag to tilt the system; click a body to fly to its scan."),
+        ("Receiver", f"/versions/receiver/", "receiver", "A deep-space receiver: a live spectrogram where every bright line is a project. Titles decode as you hover, and each drawing is traced back in from the signal."),
+    ]
+    sci_items = "".join(f'<li><a href="{h}"><img class="pv" src="/versions/shots/{k}.png" alt="" width="720" height="450" loading="lazy"><b>{n}</b><span>{e_(d)}</span></a></li>' for n, h, k, d in sci)
     items = "".join(f'<li><a href="{h}"><img class="pv" src="/versions/shots/{k}.png" alt="" width="720" height="450" loading="lazy"><b>{n}</b><span>{e_(d)}</span></a></li>' for n, h, k, d in cards)
     write("versions/index.html", f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Site versions · Swastik D. Patnaik</title><meta name="robots" content="noindex"><link rel="icon" href="{A.FAVICON}">
@@ -488,7 +494,7 @@ def build_picker():
 {ff('Hanken Grotesk', 'hanken-grotesk-latin-400-normal')}{ff('Hanken Grotesk', 'hanken-grotesk-latin-600-normal', '600')}
 body{{margin:0;background:#EBEBE7;color:#1C1F23;font:17px/1.55 'Hanken Grotesk',system-ui,sans-serif;padding:clamp(24px,5vw,72px)}}
 h1{{font-size:clamp(32px,4vw,52px);line-height:1.05;margin:0 0 12px;font-weight:600;letter-spacing:-.01em}}
-p{{max-width:60ch;margin:0 0 40px;color:#4A4F55}}
+p{{max-width:60ch;margin:0 0 40px;color:#4A4F55}} h2{{font-size:22px;margin:48px 0 18px;font-weight:600}}
 ul{{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}}
 a{{color:inherit;text-decoration:none;display:grid;gap:8px}}
 a:focus-visible{{outline:2px solid #1C1F23;outline-offset:4px}}
@@ -500,8 +506,11 @@ a:hover .pv{{transform:translateY(-4px)}}
 .pv-trajectory{{background:#F4F5F1 linear-gradient(160deg,transparent 48%,#14213D 48% 50%,transparent 50%)}}
 .pv-index{{background:#23306B linear-gradient(#EDEDE9 0 0) 0 30%/100% 2px no-repeat}}
 </style></head><body>
-<h1>Five versions of the site</h1>
-<p>Same content, five designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
+<h1>Eight versions of the site</h1>
+<p>Same content, eight designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
+<h2>Sci-fi</h2>
+<ul>{sci_items}</ul>
+<h2>Earlier versions</h2>
 <ul>{items}</ul></body></html>""")
 
 
