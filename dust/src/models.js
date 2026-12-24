@@ -11,7 +11,7 @@ const PI = Math.PI, TAU = PI * 2;
 // ------------------------------------------------------------------ materials
 // Nothing here is ever drawn. A surface only hides the grains behind it, and tells the grains on it how bright and how glossy they are.
 function blocker(u, side) {
-  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(.0015, .003, .009), side, polygonOffset: true, polygonOffsetFactor: 2.6, polygonOffsetUnits: 10 });
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(.0034, .0048, .0082), side, polygonOffset: true, polygonOffsetFactor: 2.6, polygonOffsetUnits: 10 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTL; uniform mat4 uInv;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -396,10 +396,12 @@ export function hub(u) {
 }
 export function softDot() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.12, 'rgba(255,255,255,.55)'); r.addColorStop(.4, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
 
-// ------------------------------------------------------------------ the fall: a long column of grains
+// ------------------------------------------------------------------ the fall: what is left of the stone pours down onto a heap
 export function fall() {
-  const R = rng(5);
-  return { group: new THREE.Group(), ghost: true, points: (n) => { const o = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const a = R() * TAU, r = .25 + Math.pow(R(), .6) * 2.4, y = (R() - .5) * 9; o.set([Math.cos(a + y * .5) * r, y, Math.sin(a + y * .5) * r, .3 + R() * .7], i * 4); } return o; } };
+  const R = rng(5), wob = (a, r) => 1 + .10 * Math.sin(a * 3 + 1) + .06 * Math.sin(a * 7 + r * 5), H = 1.02, RR = 2.15, y0 = -1.84;
+  const path = []; for (let i = 0; i < 6; i++) { const t = i / 5; path.push(.04 * Math.sin(t * 5), 4.4 - t * (4.4 - y0 - H + .06), 0, .05 + .10 * t * t + (i === 5 ? .16 : 0)); }
+  return { group: new THREE.Group(), ghost: true, area: 11, stream: { p: [path], share: .16, inner: 0, speed: .42 }, stride: 8,
+    extra: (n) => { const o = new Float32Array(n * 8); for (let i = 0; i < n; i++) { const a = R() * TAU, k = Math.sqrt(R()), far = R() < .06 ? 1 + R() * R() * .9 : 1, r = k * RR * wob(a, k) * far, q = r / RR, h = q < 1 ? H * (Math.pow(1 - q, 1.12) - .10 * Math.exp(-q * q * 60)) : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, m = .55 + .35 * Math.sin(a * 9 + k * 3) * k * .5; let nx = Math.cos(a) * .46 + (R() - .5) * .5, ny = 1, nz = Math.sin(a) * .46 + (R() - .5) * .5; const l = Math.hypot(nx, ny, nz); o.set([x, y0 + h + R() * .012, z, m * (.7 + R() * .5), nx / l, ny / l, nz / l, 14], i * 8); } return o; } };
 }
 
 // ------------------------------------------------------------------ debris around a planet

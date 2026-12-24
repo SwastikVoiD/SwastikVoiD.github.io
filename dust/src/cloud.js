@@ -30,7 +30,7 @@ export function* bake(model, N, seed) {
     }
     for (let i = 0; at < N; i++) {
       const v = ((i * G1 + .5) % 1) * fT, S = find(F, v), y = Math.min(.999999, (v - S.lo) / S.w) * S.cnt, inst = Math.floor(y), t = seg(S.cdf, (y - inst) * S.sum); a.fromBufferAttribute(S.P, S.ix(t, 0)); b.fromBufferAttribute(S.P, S.ix(t, 1)); c.fromBufferAttribute(S.P, S.ix(t, 2));
-      let p = (i * G2) % 1, q = (i * G3) % 1; if (p + q > 1) { p = 1 - p; q = 1 - q; } b.sub(a); c.sub(a); n.crossVectors(b, c).normalize(); a.addScaledVector(b, p).addScaledVector(c, q); if (S.o.isInstancedMesh) { S.o.getMatrixAt(inst, I); a.applyMatrix4(I); n.transformDirection(I); }
+      let p = (i * G2 + R() * .1) % 1, q = (i * G3 + R() * .1) % 1; if (p + q > 1) { p = 1 - p; q = 1 - q; } b.sub(a); c.sub(a); n.crossVectors(b, c).normalize(); a.addScaledVector(b, p).addScaledVector(c, q); if (S.o.isInstancedMesh) { S.o.getMatrixAt(inst, I); a.applyMatrix4(I); n.transformDirection(I); }
       let tone = S.mt.tone, glow = 0; if (S.mt.paint) { const r = S.mt.paint(a); tone *= r[0]; glow = r[1]; }
       put(at++, a.x, a.y, a.z, S.id, n.x, n.y, n.z, glow ? .5 + tone * .5 : tone, glow ? 200 + Math.round(glow * 55) : Math.round(Math.min(.99, S.mt.gloss) * 99)); if (i % 5000 === 0) yield;
     }

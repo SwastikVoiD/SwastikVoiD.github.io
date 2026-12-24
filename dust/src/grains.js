@@ -1,9 +1,10 @@
-// The grains. Positions live on the graphics card: each one is tied to its place on a part, thrown along a path when the
+// The points. Positions live on the graphics card: each one is tied to its place on a part, thrown along a path when the
 // object changes, and pushed by the pointer. They are lit one by one, so the objects need no surface.
 import * as THREE from 'three';
 import { GLSL_NOISE, rng } from './noise.js';
 import { ROWS } from './cloud.js';
-export function makeGrains(renderer, scene, size) {
+import { FLOOR } from './stage.js';
+export function makeGrains(renderer, scene, size, copies = 1) {
   const N = size * size, F = THREE.FloatType, NE = THREE.NearestFilter, type = renderer.extensions.has('EXT_color_buffer_float') ? F : THREE.HalfFloatType;
   const rt = () => new THREE.WebGLRenderTarget(size, size, { type, format: THREE.RGBAFormat, minFilter: NE, magFilter: NE, depthBuffer: false, stencilBuffer: false, count: 4 }); let A = rt(), B = rt();
   const tex = (d, t = F, w = size, h = size) => { const x = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, t); x.needsUpdate = true; return x; };
@@ -28,40 +29,42 @@ export function makeGrains(renderer, scene, size) {
         vec3 wa,wb; float ta=na.z,tb=nb.z,ja,jb; vec3 pa=place(a,na,tMA,uStA,uSiA,r,wa,ta,ja), pb=place(b,nb,tMB,uStB,uSiB,r,wb,tb,jb);
         // the new object is built along one direction; a grain sets off when its place comes up
         vec3 lb=(uIB*vec4(pb,1.)).xyz; float cb=clamp((mix(dot(lb,uAx.xyz),length(lb),uAx.w)-uRg.x)/uRg.y,0.,1.); float cue=cb*.44+r.x*.12,t=smoothstep(cue,cue+.4,uT),s=sin(3.14159*t);
-        vec3 tg=mix(pa,pb,t),f=vec3(0.); float pd=length(uPV); vec3 d=P.xyz-uP; d.z*=.35; float e=exp(-dot(d,d)*3.2)*uPush;
+        vec3 tg=mix(pa,pb,t),t0=tg,f=vec3(0.); float pd=length(uPV); vec3 d=P.xyz-uP; d.z*=.35; float e=exp(-dot(d,d)*3.2)*uPush;
         if(s>.002||e*pd>.02||uKick>.02) f=flow((mix(pa,pb,.5)*.55+r.xyz*.4)*1.15+(r.xyz-.5)*.7);
         if(uMode<.5) tg+=s*(vec3(2.6*(r.y-.25),.9*r.z+.2,1.7*(r.w-.5))+f*1.5);
         else if(uMode<1.5){ float an=s*(2.4+r.y*2.4),c=cos(an),k=sin(an); tg.xz=mat2(c,-k,k,c)*tg.xz*(1.+s*(.5+r.z*.9)); tg.y+=s*(r.w-.5)*2.4; tg+=f*s*.8; }
         else if(uMode<2.5){ vec3 q=normalize(pa+(r.xyz-.5)*.9+1e-3); tg+=q*s*(.8+r.w*3.)+f*s*.7; }
         else if(uMode<3.5) tg+=s*vec3(f.x*1.6,1.4+r.y*3.2,f.z*1.6);
         else tg+=s*vec3((r.y-.5)*1.4+f.x*.6,3.2-r.z*6.8,(r.w-.5)*1.4);
-        tg.z+=uDive*s*(r.y*r.y*r.y*4.6-1.);
+        tg=t0+(tg-t0)*.52; tg.z+=uDive*s*(r.y*r.y*r.y*2.4-.6);
         vec3 p=P.xyz,v=V.xyz; float held=1.-smoothstep(0.,.05,s); p+=(tg-O.xyz)*held;                                                     // settled grains ride along with their part
         if(uInit>.5){ p=vec3((r.x-.5)*15.,(r.y-.5)*9.,(r.z-.55)*10.); v=vec3(0.); } float k=mix(16.,40.,r.y); vec3 acc=(tg-p)*k-v*(k*.24+1.2);
         acc+=uPV*e*(24.+22.*r.x)+normalize(d+1e-4)*e*pd*8.+f*(e*pd*10.+uKick*(4.+r.z*8.)); v+=acc*uDt; float sp=length(v); if(sp>26.) v*=26./sp; p+=v*uDt;
         if(uInit<.5&&mix(ja,jb,step(.5,t))>.5&&held>.5){ p=tg; v=vec3(0.); }
         vec3 wn=normalize(mix(wa,wb,t)+1e-4); oP=vec4(p,mix(ta,tb,t)); oV=vec4(v,s); oN=vec4(wn,t<.5?na.w:nb.w); oT=vec4(tg,t); }` });
   const qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new THREE.Scene(), qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sim); qm.frustumCulled = false; qs.add(qm);
-  const g = new THREE.BufferGeometry(), id = new Float32Array(N * 3); for (let i = 0; i < N; i++) id.set([i % size, Math.floor(i / size), R()], i * 3); g.setAttribute('position', new THREE.BufferAttribute(id, 3));
-  const dU = { tPos: u(null), tVel: u(null), tNor: u(null), tR: uni.tR, uPx: u(1), uRad: u(.01), uMin: u(1.6), uFocus: u(7), uKey: u(new THREE.Vector3(-.5, .7, .5)), uRim: u(new THREE.Vector3(.6, .3, -.7)), uTorch: u(0), uP: uni.uP, uFrontA: u(1), uTime: uni.uTime, uAir: u(1), uMirror: u(0), uMY: u(-1.72) };
+  const g = new THREE.BufferGeometry(), id = new Float32Array(N * copies * 3); for (let i = 0; i < N * copies; i++) { const k = i % N; id.set([k % size, Math.floor(k / size), Math.floor(i / N) + R() * .9999], i * 3); } g.setAttribute('position', new THREE.BufferAttribute(id, 3));
+  const dU = { tPos: u(null), tVel: u(null), tNor: u(null), tR: uni.tR, uPx: u(1), uRad: u(.01), uGap: u(.01), uMin: u(1), uMax: u(2.6), uKey: u(new THREE.Vector3(-.5, .7, .5)), uRim: u(new THREE.Vector3(.6, .3, -.7)), uTorch: u(0), uP: uni.uP, uFrontA: u(1), uTime: uni.uTime, uAir: u(1), uMirror: u(0), uMY: u(FLOOR) };
   const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: dU,
-    vertexShader: `uniform sampler2D tPos,tVel,tNor,tR; uniform float uPx,uRad,uMin,uFocus,uTorch,uFrontA,uTime,uAir,uHeat; uniform vec3 uP; varying vec3 vN; varying vec4 vL; varying float vF,vS,vG,vCut; uniform float uMirror,uMY; ${GLSL_NOISE}
-      void main(){ ivec2 c=ivec2(position.xy); vec4 p=texelFetch(tPos,c,0),v=texelFetch(tVel,c,0),n=texelFetch(tNor,c,0),r=texelFetch(tR,c,0); float air=step(.9992,position.z)*uAir;
+    vertexShader: `uniform sampler2D tPos,tVel,tNor,tR; uniform float uPx,uRad,uGap,uMin,uMax,uTorch,uFrontA,uTime,uAir,uMirror,uMY; uniform vec3 uP,uKey,uRim; varying vec3 vC; varying float vS; ${GLSL_NOISE}
+      void main(){ ivec2 c=ivec2(position.xy); vec4 p=texelFetch(tPos,c,0),v=texelFetch(tVel,c,0),n=texelFetch(tNor,c,0),r=texelFetch(tR,c,0); float cp=floor(position.z); float air=step(.9998,position.z)*step(position.z,1.)*uAir; if(cp>.5) r=fract(r*vec4(7.13,5.71,9.37,1.)+cp*vec4(.37,.71,.53,.27)+position.z*3.);
         vec3 w=p.xyz; if(air>.5) w=vec3((fract(r.x+uTime*.004*(r.y+.3))-.5)*13.,(fract(r.y+uTime*.003*(r.z-.4))-.5)*7.,(r.z-.55)*11.);
-        vec3 wr=w; vCut=0.; if(uMirror>.5){ wr.y=2.*uMY-w.y; float tt=(uMY-cameraPosition.y)/(wr.y-cameraPosition.y); vec3 h=mix(cameraPosition,wr,tt); if(length(h.xz)>2.84||w.y<uMY+.01||air>.5) vCut=1.; } vec4 m=modelViewMatrix*vec4(wr,1.); float z=max(-m.z,.05),k=n.w*255.; vG=k<100.?k/99.:.25; vec3 V=normalize(cameraPosition-w),N=n.xyz; if(dot(N,V)<0.) N=-N; float fl=v.w,sp=length(v.xyz);
-        float glow=0.,flat1=0.; if(k>199.){ float e=(k-200.)/55.; glow=smoothstep(0.,.1,e-(1.-uFrontA))*(.7+.45*vn(w*6.+vec3(0.,-uTime*1.2,0.))); } else if(k>99.) flat1=k>155.?.35:.8;
-        float pch=smoothstep(.46,.66,vn(w*1.5+vec3(uTime*.25,-uTime*.2,3.))); glow+=smoothstep(.15,.7,fl)*pch*smoothstep(.8,5.,sp)*.62+smoothstep(2.6,7.,sp)*(1.-fl)*.8; if(air>.5){ glow=.35; flat1=1.; N=V; }
-        vec3 q=uP-w; float dd=dot(q,q); vN=normalize(mix(N,vec3(0.,.3,1.),fl*.35)); vL=vec4(clamp(p.w*2.,0.,2.),glow,flat1,uTorch*max(dot(N,normalize(q+V*.9)),0.)/(1.+dd*3.)); vF=1.-exp(-pow(max(z-2.,0.)*.045,2.));
-        bool str=k>140.&&k<156.; float grow=str?clamp(p.w*5.,0.,1.):1.; if(str) vL.x=.95; float rad=uRad*grow*(k<6.?1.02:.72+.5*r.z)*(1.+.25*glow)*(air>.5?1.15:1.)*(k>140.&&k<156.?.62:1.)*mix(1.,.9,fl); float px=max(rad*2.*uPx/z,uMin*grow); vS=px; gl_Position=projectionMatrix*m; if(grow<.05||vCut>.5) gl_Position=vec4(2.,2.,2.,1.); gl_Position.z-=.0002*gl_Position.w; gl_PointSize=min(px,64.); }`,
-    fragmentShader: `uniform vec3 uKey,uRim; varying vec3 vN; varying vec4 vL; varying float vF,vS,vG,vCut;
-      vec3 room(vec3 d){ vec3 c=mix(vec3(.004,.013,.045),vec3(.001,.002,.006),smoothstep(0.,.4,d.y)); c+=vec3(.55,.8,1.3)*smoothstep(.80,.9,d.y)*(.35+.65*smoothstep(-.3,.6,sin(d.z*15.)))*1.5; c+=vec3(.02,.13,.62)*smoothstep(-.25,-.8,d.y); c+=vec3(.5,.74,1.2)*smoothstep(.93,.985,dot(d,normalize(vec3(-.8,.35,.55))))*1.6; c+=vec3(.12,.36,1.1)*smoothstep(.9,.98,dot(d,normalize(vec3(.95,.1,-.25)))); return c; }
-      void main(){ if(vCut>.5) discard; vec2 q=gl_PointCoord*2.-1.; q.y=-q.y; float r=dot(q,q); if(r>1.) discard; vec3 b=vec3(q,sqrt(1.-r)); b=(vec4(b,0.)*viewMatrix).xyz; float k=smoothstep(1.6,5.,vS); vec3 N=normalize(vN*1.15+b*mix(.25,1.05,k)); vec3 V=(vec4(0.,0.,1.,0.)*viewMatrix).xyz;
-        float tone=vL.x; float d1=max(dot(N,uKey),0.),d2=max(dot(N,uRim),0.),sky=.5+.5*N.y; float s=pow(max(dot(N,normalize(uKey+V)),0.),30.); float L=mix(d1*1.12+d2*.2+sky*.07,.6+.5*max(b.y,0.),vL.z); L*=.06+tone*.98; L+=vL.w*(.25+tone)*.7; L*=1.-.4*r*k; L=clamp(L,0.,1.3);
-        vec3 c=mix(vec3(.0005,.0012,.0045),vec3(.011,.066,.33),smoothstep(0.,.44,L)); c=mix(c,vec3(.86,.95,1.03),smoothstep(.36,.76,L)); c+=vec3(.03,.16,.72)*d2*d2*(.25+tone)*.75; c+=vec3(.75,.88,1.1)*s*(.2+tone)*.55;
-        vec3 G=normalize(mix(vN,b,.35+.55*k)),T=refract(-V,G,.68),R=reflect(-V,G); float F=.05+.95*pow(1.-max(dot(G,V),0.),4.); float gl=vG*(1.-vL.z);                    // glass and polish: what is behind, upside down, and what is in front
-        c=mix(c,c*.5+room(-T*vec3(1.,-1.,1.))*(.35+.5*tone),gl*.45); c+=room(R)*F*gl*(.35+tone*.8)*(1.-.3*r);
-        c=mix(c,vec3(.0008,.003,.012),vF); c+=mix(vec3(.05,.27,1.25),vec3(.75,.95,1.35),clamp(vL.y*.75-.12*r,0.,1.))*vL.y*(1.-.4*r); gl_FragColor=vec4(c,1.); }` }));
+        float kk=n.w*255.; if(cp>.5){ vec3 nn=normalize(n.xyz+1e-5),t1=normalize(cross(nn,abs(nn.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(nn,t1); float a=r.x*6.2832,q=sqrt(r.y)*uGap*(kk>155.&&kk<165.?.16:kk>99.&&kk<140.?.55:1.9); w+=(t1*cos(a)+t2*sin(a))*q*(1.-v.w); w+=(r.xyz-.5)*(v.w*.34+(kk>140.&&kk<156.?.05:0.)); }
+        vec3 eye=cameraPosition,wr=w; float hg=w.y-uMY,cut=0.; if(uMirror>.5){ wr.y=2.*uMY-w.y; wr.xz+=(r.xy-.5)*hg*.10; wr.y+=(r.z-.5)*hg*.05; eye.y=2.*uMY-eye.y; if(hg<.01||air>.5) cut=1.; }
+        vec4 m=modelViewMatrix*vec4(wr,1.); float z=max(-m.z,.05),k=n.w*255.,gloss=k<100.?k/99.:.2; bool edge=k>155.&&k<165.,str=k>140.&&k<156.; vec3 V=normalize(eye-w),N=n.xyz; float nv=dot(N,V); if(nv<0.){ if(uMirror>.5&&k<100.&&v.w<.05) cut=1.; N=-N; }
+        float fl=v.w,sp=length(v.xyz),tone=clamp(p.w*2.,0.,2.),glow=0.,flat1=0.; if(k>199.){ float e=(k-200.)/55.; glow=smoothstep(0.,.1,e-(1.-uFrontA))*(.55+.45*vn(w*6.+vec3(0.,-uTime*1.2,0.))); } else if(k>99.) flat1=1.;
+        // one key light from the left, a thin blue light from behind, nearly no fill: most of the object stays in the dark
+        float d1=max(dot(N,uKey),0.),d2=pow(max(dot(N,uRim),0.),1.6),fr=pow(1.-abs(nv),3.); float s=pow(max(dot(N,normalize(uKey+V)),0.),8.+gloss*70.)*(.12+gloss*1.1);
+        float lit=(d1*d1*.62+d1*.38)*(.08+tone*1.22)+s*(.35+tone*.8)+fr*.07*tone+.010; if(edge) lit=.10+tone*.20; else if(str) lit=tone*.62; else if(flat1>.5) lit=tone*.80;
+        vec3 q=uP-w; lit+=uTorch*max(dot(N,normalize(q+V*.9)),0.)/(1.+dot(q,q)*3.)*(.2+tone)*.45*(1.-flat1); float L=lit+glow*.75;
+        float fly=.10+.50*r.w*r.w+.25*smoothstep(3.,9.,sp); L=mix(L,fly*(.5+.5*tone),smoothstep(.08,.6,fl)*.85); if(air>.5) L=.16;
+        vec3 col=mix(vec3(.022,.058,.155),vec3(.25,.37,.56),smoothstep(.02,.34,L)); col=mix(col,vec3(1.,1.,1.),smoothstep(.26,.74,L)); col*=.14+1.15*L; col+=vec3(.035,.16,.74)*d2*(.12+.88*pow(1.-abs(nv),1.4))*(.2+tone)*.95*(1.-flat1)*(1.-fl)*(k<100.?1.:0.); col+=vec3(.55,.72,1.)*glow*.22;
+        // tone comes from how many points are there, the way a stippled drawing does it
+        float have=smoothstep(r.w*.4-.05,r.w*.4+.05,L*1.5+.04+d2*.22*(1.-flat1)); col*=have; if(have<.02) cut=1.;
+        col*=.42+.95*r.y; col=min(col,vec3(1.1)); col*=exp(-pow(max(z-7.,0.)*.055,2.)); if(uMirror>.5) col*=.30*exp(-max(hg,0.)*1.15);
+        float grow=str?clamp(p.w*5.,0.,1.):1.; float want=uRad*(.75+.5*r.z)*2.*uPx/z*(str?.8:1.),px=clamp(want,uMin,uMax); col*=clamp(want*want/(uMin*uMin),.35,1.)*mix(1.,.8,fl); if(grow<.05) cut=1.; vC=col; vS=px; gl_Position=projectionMatrix*m; gl_Position.z-=.0002*gl_Position.w; if(cut>.5) gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=px; }`,
+    fragmentShader: `varying vec3 vC; varying float vS; void main(){ if(vS>2.2){ vec2 q=gl_PointCoord*2.-1.; if(dot(q,q)>1.) discard; } gl_FragColor=vec4(vC,1.); }` }));
   pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
-  const mm = pts.material.clone(); mm.uniforms = { ...dU, uMirror: u(1) }; const mir = new THREE.Points(g, mm); mir.frustumCulled = false; mir.renderOrder = -29.5; mir.visible = false; scene.add(mir);
+  const mm = pts.material.clone(); mm.uniforms = { ...dU, uMirror: u(1) }; const gm = new THREE.BufferGeometry(); gm.setAttribute('position', g.attributes.position); const mir = new THREE.Points(gm, mm); mir.frustumCulled = false; mir.renderOrder = -29.5; mir.visible = false; scene.add(mir);
   return { N, uni, draw: dU, pts, mir, tex, simScene: qs, simCam: qc, step(dt) { uni.uDt.value = dt; [uni.tPos.value, uni.tVel.value, , uni.tTgt.value] = A.textures; const o = renderer.getRenderTarget(); renderer.setRenderTarget(B); renderer.render(qs, qc); renderer.setRenderTarget(o); [A, B] = [B, A]; uni.uInit.value = 0; [dU.tPos.value, dU.tVel.value, dU.tNor.value] = A.textures; } };
 }

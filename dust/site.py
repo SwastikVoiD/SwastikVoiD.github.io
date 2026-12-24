@@ -82,7 +82,7 @@ def scene(inner, shape, obj="right", cls="", mk=None, id=None, **k):
 ln = lambda t: f'<span class="ln"><span>{e(t)}</span></span>'
 
 def work_page(S, p, nxt):
-    side = ["left", "right"]; out = [scene(f'<h1>{ln(p["title"])}</h1><p class="lead rv">{e(p["one"])}</p><dl class="facts rv">' + "".join(f'<div><dt class="mono">{k}</dt><dd>{e(v)}</dd></div>' for k, v in (("When", p["when"]), ("Status", p["state"]), ("Role", p["role"]), ("Tools", p["tools"]))) + "</dl>", p["shape"], "mid", "title", shot=p["shot"], mode=2, lift=.075, seam=.3)]
+    side = ["left", "right"]; out = [scene(f'<h1>{ln(p["title"])}</h1><p class="lead rv">{e(p["one"])}</p><dl class="facts rv">' + "".join(f'<div><dt class="mono">{k}</dt><dd>{e(v)}</dd></div>' for k, v in (("When", p["when"]), ("Status", p["state"]), ("Role", p["role"]), ("Tools", p["tools"]))) + "</dl>", p["shape"], "mid", "title", shot=p["shot"], mode=2, lift=.075)]
     for i, b in enumerate(p["beats"]):
         o = side[(i + 1) % 2]; out.append(scene(f'<h2>{ln(b["h"])}</h2><p class="rv">{e(b["t"])}</p>', b.get("shape", p["shape"]), o, "beat", b.get("marks"), shot=b.get("shot"), shot2=b.get("shot2"), ex=b.get("ex"), mode=b.get("mode")))
     lk = f'<p class="rv"><a class="lnk" href="{p["link"][0]}">{e(p["link"][1])}</a></p>' if p.get("link") else ""
@@ -90,7 +90,7 @@ def work_page(S, p, nxt):
     return "".join(out)
 def index_page(S, items, head, key):
     rows = "".join(f'<li><a href="{S.url(key(p))}" data-shape="{p["shape"]}" data-shot="{p["shot"]}"><b>{e(p["title"])}</b><span class="mono">{e(p["when"])}</span></a></li>' for p in items)
-    return f'<section class="scene index-scene" {attrs(items[0]["shape"], "right", seam=.55, shot=items[0]["shot"])}><div class="index"><h1 class="mono">{e(head)}</h1><ol>{rows}</ol></div></section>'
+    return f'<section class="scene index-scene" {attrs(items[0]["shape"], "right", shot=items[0]["shot"])}><div class="index"><h1 class="mono">{e(head)}</h1><ol>{rows}</ol></div></section>'
 def foot(S, extra=""):
     return f'<p class="mail rv"><a href="mailto:{MAIL}">{MAIL}</a></p><ul class="links rv"><li><a href="https://www.linkedin.com/in/swastik813/">LinkedIn</a></li><li><a href="https://github.com/SwastikVoiD">GitHub</a></li>{extra}</ul>'
 
@@ -98,22 +98,22 @@ def solo(S):
     W = {w["id"]: w for w in WORK}; P = {}
     pick = lambda id, h, name, obj, shot, shot2, mode, one=None: scene(f'<h2>{ln(W[id]["title"])}</h2><p class="rv">{e(one or W[id]["one"])}</p><p class="rv"><a class="lnk" href="{S.url("work/" + id)}">Open project</a></p>', W[id]["shape"], obj, "pick", h=h, name=name, shot=shot, shot2=shot2, mode=mode)
     P["home"] = ("Swastik D. Patnaik", "Mechanical engineering student at VIT Vellore building things for space.", "".join([
-        scene('<h1 class="ghosted">Swastik Debesh Patnaik</h1><p class="lead rv">Mechanical engineer in training.<br>I want to build things for space.</p><p class="cue mono rv">Scroll to push</p>', "text:Swastik|Patnaik", "mid", "hero", seam=.55, h=.06, name="Start", shot="0,.03,7", shot2="0,.0,6.2", **{"shape-tall": "text:Swastik|Debesh|Patnaik"}),
+        scene('<h1 class="ghosted">Swastik Debesh Patnaik</h1><p class="lead rv">Mechanical engineer in training.<br>I want to build things for space.</p><p class="cue mono rv">Scroll to push</p>', "text:Swastik|Patnaik", "mid", "hero", h=.06, name="Start", shot="0,.03,7", shot2="0,.0,6.2", **{"shape-tall": "text:Swastik|Debesh|Patnaik"}),
         scene(f'<h2>{ln("Everything starts as a stone at the bottom of a hill.")}</h2><p class="rv">I push. Some of it reaches the top.</p>', "boulder", "right", "say", h=.12, name="The stone", shot=".5,.1,7.4", shot2=".15,.02,6.2", mode=2),
         pick("static-fire-chamber", .28, "Test chamber", "left", "-.7,.16,7.2", "-.25,.1,6", 0),
         pick("multirotor", .44, "Quadcopter", "right", ".8,.3,6.8", ".35,.2,5.6", 3),
         pick("gas-turbine", .60, "Gas turbine", "left", "-.7,.2,7", "-.3,.1,5.9", 1),
         pick("attitude-control", .78, "Satellite", "right", ".5,.2,7", ".1,.08,5.9", 2),
         pick("hub-filament", 1.0, "Star-forming gas", "left", ".25,.5,8", ".6,.24,6", 1),
-        scene(f'<h2>{ln("Then it rolls back down.")}</h2><p class="rv">Three things did not work. I kept something from each.</p><p class="rv"><a class="lnk" href="{S.url("failures")}">See the failures</a></p>', "fall", "mid", "say", h=.5, name="The fall", shot="0,-.1,7.4", shot2="0,-.3,6.4", mode=4, floor=.55),
+        scene(f'<h2>{ln("Then it rolls back down.")}</h2><p class="rv">Three things did not work. I kept something from each.</p><p class="rv"><a class="lnk" href="{S.url("failures")}">See the failures</a></p>', "fall", "mid", "say", h=.5, name="The fall", shot="0,.05,8.4,0,-1.55,0", shot2=".1,.09,7.4,0,-1.6,0", mode=4),
         scene(f'<h2>{ln("Same stone. Three seams of light.")}</h2><p class="rv">I am looking for summer 2027 research and internships in propulsion, thermal systems and space instruments.</p>' + foot(S, f'<li><a href="{S.url("work")}">All thirteen projects</a></li>'), "stone3", "right", "end", h=.06, name="Again", shot="-.4,.1,7", shot2="-.1,.04,6.2", mode=4)]))
     P["work"] = ("Work", "Every project, each with its own page.", index_page(S, WORK, "Thirteen projects", lambda p: "work/" + p["id"]))
     for i, w in enumerate(WORK): P["work/" + w["id"]] = (w["title"], w["one"], work_page(S, w, WORK[(i + 1) % len(WORK)]))
-    P["failures"] = ("Failures", "Three things that did not work, and what was kept.", scene(f'<h1>{ln("Three things that did not work")}</h1><p class="lead rv">Each one left something in the stone.</p>', "fall", "mid", "title", shot="0,-.1,7.4", shot2="0,-.3,6.4", mode=4, floor=.55)
+    P["failures"] = ("Failures", "Three things that did not work, and what was kept.", scene(f'<h1>{ln("Three things that did not work")}</h1><p class="lead rv">Each one left something in the stone.</p>', "fall", "mid", "title", shot="0,.05,8.4,0,-1.55,0", shot2=".1,.09,7.4,0,-1.6,0", mode=4)
         + "".join(scene(f'<h2>{ln(f["title"])}</h2><p class="mono rv">{e(f["when"])}</p><p class="rv">{e(f["t"])}</p><p class="kept rv"><span class="mono">What I kept</span>{e(f["kept"])}</p>', f["shape"], ["right", "left"][i % 2], "beat", id=f["id"], shot=f["shot"], shot2=f["shot2"], mode=4) for i, f in enumerate(FAIL))
         + scene(f'<h2>{ln("It goes back up")}</h2><p class="rv">Three seams, one for each. Then I push it again.</p><p class="rv"><a class="lnk" data-shape="chamber" href="{S.url("work")}">All work</a></p>', "stone3", "mid", "last", shot=".2,.1,5", shot2="-.1,.06,6.6"))
     news = {"attitude-control": "attitude", "pcm-storage": "pcm", "hub-filament": "hub", "ramie-composite": "ramie", "gas-turbine": "turbine"}
-    P["papers"] = ("Papers", "Papers written, presented and in progress.", f'<section class="scene index-scene" {attrs("news:attitude", "right", seam=.45, shot="0,.03,7.4")}><div class="index paper-index"><h1 class="mono">Papers</h1><ol>' + "".join(f'<li><a href="{S.url("work/" + s)}" data-shape="news:{news[s]}" data-shot="{".08,.03,7.4" if i % 2 else "-.08,.03,7.4"}"><b>{e(t)}</b><span class="by">{e(a)}</span><span class="mono">{e(st)}</span></a></li>' for i, (t, a, st, s) in enumerate(PAPERS)) + "</ol></div></section>")
+    P["papers"] = ("Papers", "Papers written, presented and in progress.", f'<section class="scene index-scene" {attrs("news:attitude", "right", shot="0,.03,7.4")}><div class="index paper-index"><h1 class="mono">Papers</h1><ol>' + "".join(f'<li><a href="{S.url("work/" + s)}" data-shape="news:{news[s]}" data-shot="{".08,.03,7.4" if i % 2 else "-.08,.03,7.4"}"><b>{e(t)}</b><span class="by">{e(a)}</span><span class="mono">{e(st)}</span></a></li>' for i, (t, a, st, s) in enumerate(PAPERS)) + "</ol></div></section>")
     P["about"] = ("About", "Who I am, where I have worked, and how to reach me.", scene(f'<h1>{ln("Mechanical engineer by degree. Space person by choice.")}</h1><p class="rv">A summer at the Physical Research Laboratory settled it. I want to work where engineering meets space science, on propulsion, thermal systems and the instruments that go with them.</p>', "stone3", "left", "say", shot=".6,.1,5.8,0,0,0", shot2=".2,.06,6.8")
         + f'<section class="scene flow" {attrs("sky", "right", shot="0,.1,7", shot2=".3,.3,6", mode=1)}><div class="page"><h2>{ln("Where I have been")}</h2><ol class="path">' + "".join(f'<li class="rv"><span class="mono">{e(a)}</span><b>{e(b)}</b><span>{e(c)}</span></li>' for a, b, c in PATH) + f'</ol><h2>{ln("What I use")}</h2><dl class="facts wide rv">' + "".join(f'<div><dt class="mono">{e(a)}</dt><dd>{e(b)}</dd></div>' for a, b in SKILLS) + '</dl></div></section>'
         + scene(f'<h2>{ln("Write to me")}</h2><p class="rv">Open to summer 2027 research and internships. I am in Vellore, India, and can travel.</p>' + foot(S, '<li><a href="/">The museum</a></li>'), "boulder", "mid", "end", id="contact", shot="-.3,.1,6.8", shot2="0,.06,6.2"))
@@ -124,8 +124,8 @@ def shell(S, key, title, desc, body, nav, who, css, js, tpl=""):
     t = who if key == "home" else f"{title} | {who}"
     og = "" if S.inline else f'<meta property="og:title" content="{e(t)}"><meta property="og:image" content="https://swastikvoid.github.io/versions/shots/dust.jpg"><link rel="preload" href="{S.base}fonts/tektur.woff2" as="font" type="font/woff2" crossorigin>'
     return f'''<!doctype html>
-<html lang="en" data-base="{S.base}" data-view="{key}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(t)}</title><meta name="description" content="{e(desc)}"><meta name="theme-color" content="#03060f">{og}
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2303060f'/%3E%3Cpath d='M6 20l3-12 11-4 7 9-3 13-12 3z' fill='%234f8cff'/%3E%3Cpath d='M9 8l8 9-3 12M17 17l10-4' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
+<html lang="en" data-base="{S.base}" data-view="{key}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(t)}</title><meta name="description" content="{e(desc)}"><meta name="theme-color" content="#000000">{og}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000000'/%3E%3Cpath d='M6 20l3-12 11-4 7 9-3 13-12 3z' fill='%23ffffff'/%3E%3Cpath d='M9 8l8 9-3 12M17 17l10-4' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
 {css}<script>document.documentElement.classList.add('js')</script></head>
 <body><a class="skip" href="#view">Skip to content</a><canvas id="gl" aria-hidden="true"></canvas><div class="veil" aria-hidden="true"></div>
 <header><a class="name" href="{S.url("home")}">{e(who)}</a><nav aria-label="Pages"><ul>{navs}</ul></nav><button type="button" id="sound" aria-pressed="false">Sound off</button><button type="button" id="menu-open">Menu</button></header>

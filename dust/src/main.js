@@ -6,8 +6,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { MODELS, text, tools } from './models.js';
 import { sheet, screen, wall } from './panels.js';
 import { bake, ROWS } from './cloud.js';
-import { makeStage, makeJar } from './stage.js';
-import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { makeStage } from './stage.js';
 import { makeGrains } from './grains.js';
 import { makeSound } from './sound.js';
 
@@ -20,10 +19,9 @@ let gl = null;                                    // the 3D side, once it has st
 // ------------------------------------------------------------------ a view = one page: its scenes and where they sit
 const V = { secs: [], tops: [], S: [], n: 0, list: false };
 const nums = (s, d) => { const a = (s || '').split(',').map(Number); return d.map((x, i) => (Number.isFinite(a[i]) && s ? a[i] : x)); };
-const JAR = /^(boulder|stone3|satellite|camera|pcm|weave|arm|sorter|mic|orbit|truss)$/;
 function readScene(el) {
   const d = el.dataset, shape = tall() && d.shapeTall ? d.shapeTall : d.shape, shot = nums(d.shot, [0, .08, 7, 0, 0, 0, 0]);
-  return { el, shape, shot, shot2: d.shot2 ? nums(d.shot2, shot) : shot, side: d.obj === 'left' ? -1 : d.obj === 'mid' ? 0 : el.classList.contains('flow') ? 1.7 : 1, ex: +(d.ex || 0), x: +(d.x || 0), floor: +(d.floor ?? 1), mode: +(d.mode ?? 1), lift: +(d.lift || 0), seam: +(d.seam ?? 1), jar: d.jar ? +d.jar : JAR.test(shape) ? 1 : 0, h: +(d.h || 0), marks: $$('.marks li', el).map((li) => ({ li, p: new THREE.Vector3(...nums(li.dataset.p, [0, 0, 0])), d: nums(li.dataset.d, [60, -40]) })) };
+  return { el, shape, shot, shot2: d.shot2 ? nums(d.shot2, shot) : shot, side: d.obj === 'left' ? -1 : d.obj === 'mid' ? 0 : el.classList.contains('flow') ? 1.7 : 1, ex: +(d.ex || 0), x: +(d.x || 0), floor: +(d.floor ?? 1), mode: +(d.mode ?? 1), lift: +(d.lift || 0), seam: +(d.seam ?? 1), h: +(d.h || 0), marks: $$('.marks li', el).map((li) => ({ li, p: new THREE.Vector3(...nums(li.dataset.p, [0, 0, 0])), d: nums(li.dataset.d, [60, -40]) })) };
 }
 function measure() { V.tops = V.secs.map((s) => s.getBoundingClientRect().top + scrollY); }
 function readView() { V.secs = $$('#view .scene'); V.S = V.secs.map(readScene); V.n = V.secs.length; V.list = !!$('#view .index'); measure(); buildHill(); bindIndex(); decodeAll(); }
@@ -79,10 +77,10 @@ const menu = $('#menu'); $('#menu-open').addEventListener('click', () => menu.sh
 let picked = -1;
 function bindIndex() {
   picked = -1; const rows = $$('#view .index a'); if (!rows.length) return;
-  const pick = (i) => { if (i === picked) return; picked = i; rows.forEach((r, k) => r.classList.toggle('sel', k === i)); const d = rows[i].dataset; V.S[0] = { ...V.S[0], shape: d.shape, jar: JAR.test(d.shape) ? 1 : 0, shot: nums(d.shot, [.4, .16, 7.4, 0, 0, 0, 0]), shot2: null }; V.S[0].shot2 = V.S[0].shot; gl?.show(V.S[0]); };
+  const pick = (i) => { if (i === picked) return; picked = i; rows.forEach((r, k) => r.classList.toggle('sel', k === i)); const d = rows[i].dataset; V.S[0] = { ...V.S[0], shape: d.shape, shot: nums(d.shot, [.4, .16, 7.4, 0, 0, 0, 0]), shot2: null }; V.S[0].shot2 = V.S[0].shot; gl?.show(V.S[0]); };
   rows.forEach((r, i) => { r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && pick(i)); r.addEventListener('focus', () => pick(i)); });
   const near = () => { if (!V.list || !rows[0].isConnected) return; const c = innerHeight * (tall() ? .72 : .5); let b = 0, m = 1e9; rows.forEach((r, i) => { const q = r.getBoundingClientRect(), z = Math.abs(q.top + q.height / 2 - c); if (z < m) { m = z; b = i; } }); pick(b); };
-  let t = 0; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(near, 60); }, { passive: true }); picked = 0; rows[0].classList.add('sel'); V.S[0].shape = rows[0].dataset.shape; V.S[0].jar = JAR.test(V.S[0].shape) ? 1 : 0;
+  let t = 0; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(near, 60); }, { passive: true }); picked = 0; rows[0].classList.add('sel'); V.S[0].shape = rows[0].dataset.shape;
 }
 
 // ------------------------------------------------------------------ 3D
@@ -90,9 +88,9 @@ function start() {
   const canvas = $('#gl'), mobile = matchMedia('(max-width: 820px)').matches || matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }), ctx = renderer.getContext(), info = ctx.getExtension('WEBGL_debug_renderer_info'), gpu = info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
   const weak = /SwiftShader|llvmpipe|Basic Render|Mali-4|Adreno \(TM\) [345]|Intel.*(HD|UHD) Graphics/i.test(gpu), lv = params.has('q') ? +params.get('q') : mobile || weak ? 1 : 2;
-  const tier = [{ size: 180, dpr: 1, mirror: true }, { size: 290, dpr: 1.5, mirror: false }, { size: 470, dpr: 1.75, mirror: true }][lv];
+  const tier = [{ size: 256, dpr: 1, ss: 0, copies: 1 }, { size: 400, dpr: 1.5, ss: 0, copies: 2 }, { size: 768, dpr: 1.75, ss: 4, copies: 4 }][lv];
   renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0x000000, 1);
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .08, 260), stage = makeStage(scene, tier), grains = makeGrains(renderer, scene, tier.size), items = new Map();
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .08, 260), stage = makeStage(scene), grains = makeGrains(renderer, scene, tier.size, tier.copies), items = new Map();
   const still = { px: 0, py: 0, dpx: 0, dpy: 0, vel: 0, dt: 0, ex: 0, cam, front() {} };
 
   // building an object takes a moment, so it is done in small slices unless it is needed right now
@@ -109,22 +107,18 @@ function start() {
   function upload(it) { it.nodes.forEach((o, i) => o.matrixWorld.toArray(it.md, i * 16)); it.mt.needsUpdate = true; }
   const setStream = (it, arr, info, on) => { const st = it.st; if (st) st.forEach((v, i) => arr[i].set(...v)); info.set(it.model.stream?.speed || 0, on, 0, 0); };
 
-  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })); comp.addPass(new RenderPass(scene, cam));
-  const glass = makeJar(); class JarPass extends Pass { constructor() { super(); this.q = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,v); }' })); }
-    render(r, w, rd) { this.q.material.uniforms.t.value = rd.texture; r.setRenderTarget(w); this.q.render(r); glass.U.tDiffuse.value = rd.texture; const a = r.autoClear; r.autoClear = false; r.render(glass.scene, cam); r.autoClear = a; } }
-  const jarPass = new JarPass(); comp.addPass(jarPass);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .36, .7); comp.addPass(bloom);
-  const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uV: { value: 0 }, uTime: { value: 0 }, uC: { value: new THREE.Vector2(.5, .5) }, uFade: { value: 0 }, uFlash: { value: 0 }, uWave: { value: new THREE.Vector2(0, 0) }, uAsp: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 v; uniform sampler2D tDiffuse; uniform float uV,uTime,uFade,uFlash; uniform vec2 uC,uWave; uniform float uAsp; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-      void main(){ vec2 v0=v; vec2 dd=(v-uC)*vec2(uAsp,1.); float rr=length(dd); float wq=(rr-uWave.x)*9.; float wv=exp(-wq*wq)*uWave.y; vec2 v=v0-normalize(dd+1e-5)/vec2(uAsp,1.)*wv*sin((rr-uWave.x)*34.)*.035; vec2 d=v-uC; float r=dot(d,d); vec3 c=vec3(0.); float ca=.0035*r+abs(uV)*.006; if(abs(uV)>.012){ for(int i=0;i<9;i++){ float s=(float(i)+h(v+uTime))/9.; vec2 o=d*r*uV*s*1.1; c+=vec3(texture2D(tDiffuse,v-o-d*ca).r,texture2D(tDiffuse,v-o).g,texture2D(tDiffuse,v-o+d*ca).b); } c/=9.; } else c=vec3(texture2D(tDiffuse,v-d*ca).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v+d*ca).b);
-        c*=1.-.3*smoothstep(.12,.75,dot(v-.5,v-.5)*1.5); c*=1.+uFlash; c=c/(1.+max(max(c.r,max(c.g,c.b))-.72,0.)*.75); { float l=max(c.r,max(c.g,c.b)); c*=mix(.12,1.,smoothstep(.0,.075,l)); } c=mix(vec3(.0002,.0004,.001),c,uFade); c+=vec3(.02,.09,.35)*wv*.10; c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h(v*917.+fract(uTime))-.5)*.02; gl_FragColor=vec4(c,1.); }` }); comp.addPass(lens);
+  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier.ss })); comp.addPass(new RenderPass(scene, cam));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .05, .45, .85); comp.addPass(bloom);
+  const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uFade: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 v; uniform sampler2D tDiffuse; uniform float uTime,uFade; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ vec3 c=texture2D(tDiffuse,v).rgb; c*=1.-.35*smoothstep(.12,.75,dot(v-.5,v-.5)*1.5); c=c/(1.+max(max(c.r,max(c.g,c.b))-.75,0.)*.8); c*=uFade; c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h(v*917.+fract(uTime))-.5)*.012; gl_FragColor=vec4(c,1.); }` }); comp.addPass(lens);
 
-  let W = 1, H = 1, dpr = 1, cap = tier.dpr; const resize = () => { W = innerWidth; H = innerHeight; dpr = TEST ? 1 : Math.min(devicePixelRatio || 1, cap); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); comp.setPixelRatio(dpr); comp.setSize(W, H); bloom.setSize(W * dpr / 2, H * dpr / 2); cam.aspect = W / H; lens.uniforms.uAsp.value = W / H; }; resize(); addEventListener('resize', resize);
+  let W = 1, H = 1, dpr = 1, cap = tier.dpr; const resize = () => { W = innerWidth; H = innerHeight; dpr = TEST ? 1 : Math.min(devicePixelRatio || 1, cap); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); comp.setPixelRatio(dpr); comp.setSize(W, H); bloom.setSize(W * dpr / 2, H * dpr / 2); cam.aspect = W / H; }; resize(); addEventListener('resize', resize);
   const ptr = { x: 0, y: 0, sx: 0, sy: 0, lx: 0, ly: 0, on: false, drag: false, turn: 0, tilt: 0, vt: 0, w: new THREE.Vector3(0, 0, 99), v: new THREE.Vector3() };
   addEventListener('pointermove', (e) => { ptr.x = e.clientX / W * 2 - 1; ptr.y = -(e.clientY / H * 2 - 1); ptr.on = true; if (ptr.drag) { ptr.vt = (e.clientX - ptr.cx) * .008; ptr.turn += ptr.vt; ptr.tilt = clamp(ptr.tilt + (e.clientY - ptr.cy) * .004, -.6, .6); ptr.cx = e.clientX; ptr.cy = e.clientY; } }, { passive: true });
   addEventListener('pointerdown', (e) => { if (e.target.closest('a,button,dialog,p,h1,h2,li')) return; ptr.drag = true; ptr.cx = e.clientX; ptr.cy = e.clientY; root.classList.add('drag'); }); const up = () => { ptr.drag = false; root.classList.remove('drag'); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
 
-  const sound = makeSound($('#sound')); let P = 0, vel = 0, jump = null, time = 0, intro = TEST ? 1 : 0, travel = 0, detailX = 0, lx = 0, ly = 0, ringT = 9, flash = 0, lastB = null, sweep = 0, jarY = 1, S2off = false;
+  const sound = makeSound($('#sound')); let P = 0, vel = 0, jump = null, time = 0, intro = TEST ? 1 : 0, travel = 0, detailX = 0, lx = 0, ly = 0, ringT = 9, flash = 0, lastB = null, sweep = 0, noMirror = false;
   const C = new Float32Array(7), ray = new THREE.Raycaster(), plane = new THREE.Plane(), pt = new THREE.Vector3(), nd = new THREE.Vector2(), tgt = new THREE.Vector3(), tmp = new THREE.Vector3(), lines = $('#lines');
   const shotAt = (s, loc) => { const k = ease(clamp((loc + .1) / .55)); return s.shot.map((v, i) => mix(v, s.shot2[i], k)); };
   const freeze = () => { const s = current(); return { ...s, shot: [...C], shot2: [...C] }; };
@@ -143,9 +137,9 @@ function start() {
     // camera: each scene has a start and an end shot; between objects it dives through the dust
     const sa = J ? A.shot : shotAt(A, la), sb = J ? B.shot : shotAt(B, lb); for (let i = 0; i < 7; i++) C[i] = mix(sa[i], sb[i], et);
     const ex0 = mix(A.ex, B.ex, et); ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05; const px = calm ? 0 : ptr.sx, py = calm ? 0 : ptr.sy, asp = W / H, tl = asp < .8, dir = B.mode % 2 ? 1 : -1;
-    const az = C[0] + px * .09 + arc * .5 * dir + (calm ? 0 : Math.sin(time * .13) * .025), el = C[1] + py * -.045 + arc * .1, zoom = tl ? 1.72 : 1 + Math.max(0, 1.7 - asp) * .55, wide = clamp((C[2] - 4.6) / 1.6) * (1 - clamp((C[2] - 7.8) / 2) * .75), dist = C[2] * (1 + .26 * wide) * mix(zoom, 1, clamp((3.6 - C[2]) / 2)) * (1 - arc * .3) * (tl ? 1 + .32 * ex0 : 1) * (1 + (1 - ease2(intro)) * .5);
-    tgt.set(C[3], C[4] - .34 * wide * (tl ? .4 : 1), C[5]).multiplyScalar(1 - arc * .4); cam.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist).add(tgt); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.rotateZ(C[6] + arc * .16 * dir); cam.fov = 32 + arc * 9 + Math.min(5, Math.abs(vel) * 2);
-    const sx = mix(A.side, B.side, et); lx += ((tl ? 0 : sx * (V.list ? .2 : .125)) - lx) * (TEST ? 1 : .1); const lift = mix(A.lift, B.lift, et); ly += ((tl ? (A.side || B.side ? .17 * Math.abs(sx) : 0) + lift * 1.6 : lift) - ly) * (TEST ? 1 : .1); cam.setViewOffset(W, H, -lx * W, ly * H, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lens.uniforms.uC.value.set(.5 + lx, .5 + ly);
+    const az = C[0] + px * .09 + arc * .26 * dir + (calm ? 0 : Math.sin(time * .13) * .025), el = C[1] + py * -.045 + arc * .05, zoom = tl ? 1.72 : 1 + Math.max(0, 1.7 - asp) * .55, wide = clamp((C[2] - 4.6) / 1.6) * (1 - clamp((C[2] - 7.8) / 2) * .75), dist = C[2] * (1 + .26 * wide) * mix(zoom, 1, clamp((3.6 - C[2]) / 2)) * (1 - arc * .1) * (tl ? 1 + .32 * ex0 : 1) * (1 + (1 - ease2(intro)) * .5);
+    tgt.set(C[3], C[4] - .34 * wide * (tl ? .4 : 1), C[5]).multiplyScalar(1 - arc * .4); cam.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist).add(tgt); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.rotateZ(C[6] + arc * .04 * dir); cam.fov = 32 + arc * 3;
+    const sx = mix(A.side, B.side, et); lx += ((tl ? 0 : sx * (V.list ? .2 : .125)) - lx) * (TEST ? 1 : .1); const lift = mix(A.lift, B.lift, et); ly += ((tl ? (A.side || B.side ? .17 * Math.abs(sx) : 0) + lift * 1.6 : lift) - ly) * (TEST ? 1 : .1); cam.setViewOffset(W, H, -lx * W, ly * H, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 
     // objects: only their hiding surfaces are drawn; the grains do the rest
     if (!ptr.drag) { ptr.vt *= .94; ptr.turn = ptr.turn * .988 + ptr.vt; ptr.tilt *= .97; }
@@ -162,19 +156,16 @@ function start() {
     const G = grains.uni; G.tA.value = IA.tex; G.tB.value = IB.tex; G.tNA.value = IA.nor; G.tNB.value = IB.nor; G.tMA.value = IA.mt; G.tMB.value = IB.mt; G.uIB.value.copy(IB.u.uInv.value); setStream(IA, G.uStA.value, G.uSiA.value, 1 - (IA.ex || 0)); setStream(IB, G.uStB.value, G.uSiB.value, 1 - (IB.ex || 0));
     G.uT.value = morph ? T : 0; G.uAx.value.copy(IB.u.uAx.value); G.uRg.value.copy(IB.u.uRg.value); G.uMode.value = B.mode; G.uDive.value = calm ? 0 : arc; G.uTime.value = time; G.uKick.value = Math.min(.6, Math.max(0, Math.abs(vel) - .6) * .2);
     cam.getWorldDirection(plane.normal); plane.constant = 0; nd.set(ptr.x, ptr.y); ray.setFromCamera(nd, cam); if (ptr.on && !calm && ray.ray.intersectPlane(plane, pt)) { if (ptr.w.z > 90) ptr.w.copy(pt); ptr.v.copy(pt).sub(ptr.w).divideScalar(Math.max(dt, .004)).clampLength(0, 9); ptr.w.copy(pt); tmp.copy(pt).addScaledVector(plane.normal, -1.1); }
-    G.uP.value.copy(ptr.w); G.uPV.value.lerp(ptr.v, .3); ptr.v.multiplyScalar(.6); G.uPush.value = ptr.drag ? 0 : dist < 5 ? .45 : .8; stage.U.uP.value.copy(ptr.w);
+    G.uP.value.copy(ptr.w); G.uPV.value.lerp(ptr.v, .3); ptr.v.multiplyScalar(.6); G.uPush.value = ptr.drag ? 0 : dist < 5 ? .45 : .8; 
     const D = grains.draw, px1 = H * dpr / (2 * Math.tan(cam.fov * Math.PI / 360)), sweep = (1 - ease(morph ? T : 1)) * 2.4 + Math.sin(time * .17) * .18;
     D.uKey.value.set(-.52, .74, .42).applyAxisAngle(THREE.Object3D.DEFAULT_UP, az * .55 + Math.sin(time * .11) * .15).normalize(); D.uRim.value.set(Math.cos(sweep + .55) * .9, .35, -Math.sin(sweep + .75)).applyAxisAngle(THREE.Object3D.DEFAULT_UP, az).normalize(); D.uTorch.value += ((ptr.on ? .7 : 0) - D.uTorch.value) * .04;
     // beads are sized so that together they just cover the surface they stand for
-    const rad = (it) => { const m = it.model, sc = m.fit ? it.holder.scale.x : m.scale || 1; return .86 * sc * Math.sqrt(it.area / grains.N) * (m.bead || 1); };
-    D.uRad.value = Math.min(.034, mix(rad(IA), rad(IB), morph ? ease((T - .3) / .5) : 0)); D.uPx.value = px1; D.uMin.value = 1.5 * Math.max(1, dpr * .85); D.uFrontA.value = morph && T < .5 || !morph ? IA.front : IB.front; D.uAir.value = calm ? 0 : 1; grains.step(Math.min(dt, 1 / 40));
+    const rad = (it) => { const m = it.model, sc = m.fit ? it.holder.scale.x : m.scale || 1; return sc * Math.sqrt(it.area / grains.N) * (m.bead || 1); }, fine = [.68, .52, .40][lv];
+    D.uGap.value = mix(rad(IA), rad(IB), morph ? ease((T - .3) / .5) : 0); D.uRad.value = Math.min(.02, D.uGap.value * fine); D.uPx.value = px1; D.uMin.value = Math.max(1, dpr * .8); D.uMax.value = 2.6 * Math.max(1, dpr * .85); D.uFrontA.value = morph && T < .5 || !morph ? IA.front : IB.front; D.uAir.value = calm ? 0 : 1; grains.step(Math.min(dt, 1 / 40));
 
     // the room
-    const S = stage.U; S.uTime.value = time; S.uTurn.value = -(IB.spin || 0) - ptr.turn - travel * .12; S.uFloor.value = mix(A.floor, B.floor, et); stage.dome.position.copy(cam.position); stage.update(calm ? 0 : time); const rt = morph ? clamp((T - .5) / .5) : 1; S.uRing.value = rt * 10; S.uAmp.value = morph && T > .5 ? (1 - rt) * 1.6 : 0; S.uShade.value = morph ? 1 - .75 * Math.sin(Math.PI * T) : 1; S.uSeam.value = (.85 + .15 * Math.sin(time * .5)) * mix(A.seam, B.seam, et) + arc * .5;
-    flash = morph && !calm ? Math.exp(-Math.pow((T - .97) * 26, 2)) * .12 : 0; lens.uniforms.uFlash.value = flash; bloom.strength = .2 + arc * .16; lens.uniforms.uWave.value.set(rt * 1.15, morph && T > .5 && !calm ? (1 - rt) * 1.1 : 0);
-    // the jar comes down over a finished object and lifts away before it opens or changes
-    const js = (s) => (s.jar && s.ex < .05 && s.shot[2] > 5.4 ? 1 : 0), jw = morph ? (T < .5 ? js(A) * (1 - ease(T / .16)) : js(B) * ease((T - .84) / .16)) : mix(js(A), js(B), et); jarY += ((1 - jw) - jarY) * (TEST ? 1 : .07); glass.jar.position.y = jarY * 5.2; jarPass.enabled = jarY < .985 && intro > .98 && !calm; glass.U.uOn.value = 1; glass.U.uTime.value = time;
-    grains.mir.visible = tier.mirror && !S2off; lens.uniforms.uV.value = calm ? 0 : clamp(vel * .35 + arc * (jump ? .5 : .3), -.8, .8); lens.uniforms.uTime.value = time % 50; lens.uniforms.uFade.value = ease(intro * 1.8); sound.update({ stars: 1 - S.uFloor.value * .7 }, vel + arc, T, dt);
+    stage.U.uTime.value = calm ? 0 : time; stage.U.uPool.value = 1 - .5 * arc; stage.dome.position.copy(cam.position); grains.mir.visible = !noMirror; grains.mir.geometry.setDrawRange(0, grains.N >> 1);
+    lens.uniforms.uTime.value = time % 50; lens.uniforms.uFade.value = ease(intro * 1.8); sound.update({ stars: 0 }, vel + arc, T, dt);
 
     // callouts pinned to parts
     let path = ''; const near = !jump && !leaving; V.S.forEach((s, i) => { if (!s.marks.length) return; const on = near && Math.abs(P - i - .12) < .34 && root.classList.contains('live') | TEST; const it = items.get(s.shape); s.marks.forEach((m) => { m.li.classList.toggle('show', !!on); if (!on || !it) return; tmp.copy(m.p); it.track.localToWorld(tmp).project(cam); const x = (tmp.x * .5 + .5) * W, y = (-.5 * tmp.y + .5) * H, k = tl ? .55 : 1, ex = clamp(x + m.d[0] * k, 14, W - 14), ey = clamp(y + m.d[1] * k, 70, H - 40), r = m.d[0] >= 0; m.li.style.transform = `translate(${ex.toFixed(1)}px,${ey.toFixed(1)}px) translate(${r ? '0' : '-100%'},-135%)`; const bx = ex - (r ? 1 : -1) * Math.min(26, Math.abs(ex - x) * .5), lw = m.li.offsetWidth; path += `M${x.toFixed(1)} ${y.toFixed(1)}L${bx.toFixed(1)} ${ey.toFixed(1)}L${(ex + (r ? lw : -lw)).toFixed(1)} ${ey.toFixed(1)}M${(x - 2.5).toFixed(1)} ${y.toFixed(1)}a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0`; }); }); if (path !== frame.p) { frame.p = path; lines.setAttribute('d', path || 'M0 0'); }
@@ -193,7 +184,7 @@ function start() {
   const lift = () => { if (lifted) return; lifted = true; window.__u.ready = performance.now(); last = performance.now(); renderer.setAnimationLoop(tick); requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('live'); $$('#view .on .mono').forEach(decode); })); warmSoon(); };
   Promise.all([[scene, cam], [grains.simScene, grains.simCam], [lensScene, cam]].map(([s, c]) => (renderer.compileAsync ? renderer.compileAsync(s, c) : Promise.resolve()))).then(lift, lift);
   function tick(now) { const raw = now - last, dt = clamp(raw / 1000, .001, .05); last = now; if (document.hidden) return; frame(dt); draw(); ui(P); ema = ema ? ema * .95 + raw * .05 : raw; window.__u.ms = ema; if (raw < 200 && window.__u.done) { acc += raw; cnt++; }
-    if (cnt === 90) { const ms = acc / 90; acc = cnt = 0; if (ms > 24 && tried < 4) { tried++; if (tried === 1) { cap = 1; S2off = true; resize(); } else if (tried === 2) { grains.pts.geometry.setDrawRange(0, grains.N * .6 | 0); } else if (tried === 3) bloom.enabled = false; else { cap = .75; resize(); } } } }
+    if (cnt === 90) { const ms = acc / 90; acc = cnt = 0; if (ms > 24 && tried < 4) { tried++; if (tried === 1) { cap = 1; noMirror = true; resize(); } else if (tried === 2) { grains.pts.geometry.setDrawRange(0, grains.N); } else if (tried === 3) bloom.enabled = false; else { cap = .75; resize(); } } } }
   canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); root.classList.remove('gl', 'live'); root.classList.add('nogl'); });
 }
 async function boot() {
