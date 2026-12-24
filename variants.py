@@ -498,6 +498,7 @@ p{{max-width:60ch;margin:0 0 40px;color:#4A4F55}} h2{{font-size:22px;margin:48px
 ul{{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}}
 a{{color:inherit;text-decoration:none;display:grid;gap:8px}}
 a:focus-visible{{outline:2px solid #1C1F23;outline-offset:4px}}
+.big{{grid-template-columns:1fr;max-width:1100px}} .big .pv{{aspect-ratio:16/9}}
 b{{font-size:24px}} a span:last-child{{color:#4A4F55;font-size:16px}}
 .pv{{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;border:1px solid rgba(0,0,0,.15);transition:transform .25s cubic-bezier(.23,1,.32,1)}}
 a:hover .pv{{transform:translateY(-4px)}}
@@ -506,8 +507,10 @@ a:hover .pv{{transform:translateY(-4px)}}
 .pv-trajectory{{background:#F4F5F1 linear-gradient(160deg,transparent 48%,#14213D 48% 50%,transparent 50%)}}
 .pv-index{{background:#23306B linear-gradient(#EDEDE9 0 0) 0 30%/100% 2px no-repeat}}
 </style></head><body>
-<h1>Eight versions of the site</h1>
-<p>Same content, eight designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
+<h1>Nine versions of the site</h1>
+<p>Same work, nine designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
+<h2>Cinematic, in 3D</h2>
+<ul class="big"><li><a href="/versions/uphill/"><img class="pv" src="/versions/shots/uphill.jpg" alt="" width="1440" height="810"><b>Uphill</b><span>One stone, pushed uphill as you scroll. It breaks into dust and the dust becomes every project as a 3D object, from the ground to a star-forming cloud, then falls back down through the failures.</span></a></li></ul>
 <h2>Sci-fi</h2>
 <ul>{sci_items}</ul>
 <h2>Earlier versions</h2>

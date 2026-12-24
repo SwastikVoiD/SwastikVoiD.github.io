@@ -45,19 +45,16 @@ def tec():
     s.append('<rect x="152" y="110" width="96" height="5"/><rect x="152" y="129" width="96" height="5"/>')
     for i in range(8):
         s.append(f'<rect x="{156 + i * 11.5}" y="115" width="6" height="14" class="thin"/>')
-    s.append('<rect x="128" y="134" width="144" height="5"/><rect x="128" y="155" width="144" height="5"/>')
-    for i in range(12):
-        s.append(f'<rect x="{132 + i * 11.6}" y="139" width="6" height="16" class="thin"/>')
-    s.append('<rect x="106" y="160" width="188" height="14"/>')
+    s.append('<rect x="106" y="134" width="188" height="14"/>')
     for i in range(16):
         x = 112 + i * 11.7
-        s.append(f'<path d="M{x:.1f} 174V232"/>')
+        s.append(f'<path d="M{x:.1f} 148V222"/>')
     s.append('<path d="M326 96V220M320 210l6 10 6-10" class="thin"/>')
     s.append(_lbl(326, 240, "heat", "middle"))
     s.append('</g>')
     s.append(_lead(214, 92, 120, 92) + _lbl(114, 96, "sensor", "end"))
     s.append(_lead(200, 105, 120, 118) + _lbl(114, 122, "cold plate", "end"))
-    s.append(_lead(162, 144, 120, 148) + _lbl(114, 152, "Peltier stages", "end"))
+    s.append(_lead(158, 122, 120, 146) + _lbl(114, 150, "Peltier cooler", "end"))
     s.append(_lead(140, 200, 120, 200) + _lbl(114, 204, "heat sink", "end"))
     s.append(_lbl(234, 22, "starlight", "middle"))
     return "".join(s)

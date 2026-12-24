@@ -8,6 +8,12 @@ Served by GitHub Pages at https://swastikvoid.github.io.
 - Design notes: `DESIGN.md`.
 - Fonts: Gloock and Hanken Grotesk, self-hosted under the SIL Open Font License (`assets/fonts`).
 
+## Uphill (3D version)
+
+Source in `uphill/`: objects in `src/models.js`, places in `src/world.js`, particles in `src/particles.js`, scroll and camera in `src/main.js`,
+words in `site.py`, styles in `uphill.css`. Build with `cd uphill && npm install && python3 site.py`; it writes `versions/uphill/`.
+Uses three.js (MIT) and the Special Gothic fonts (SIL Open Font License), both served from this site.
+
 ## Versions
 
 `variants.py` builds alternative designs from the same content into `versions/` (notebook, trajectory, index).
