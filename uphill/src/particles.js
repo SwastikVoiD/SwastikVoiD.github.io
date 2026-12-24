@@ -27,7 +27,7 @@ export function makeGrains(renderer, scene, size) {
         float cue=clamp(r.x*.42+(pa.x*.05+.12)*step(uMode,1.5),0.,.55); float t=smoothstep(cue,cue+.45,uT);
         float s=sin(3.14159*t);
         vec3 tg=mix(pa,pb,t); vec3 q=mix(pa,pb,.5)*.55+r.xyz*.4;
-        vec3 f=flow(q*1.15);
+        vec3 f=flow(q*1.15+(r.xyz-.5)*.7);
         if(uMode<.5){ tg+=s*(vec3(2.6*(r.y-.25),.9*r.z+.2,1.7*(r.w-.5))+f*1.5); }                                             // wind, uphill
         else if(uMode<1.5){ float an=s*(2.6+r.y*2.4); float c=cos(an),k=sin(an); tg.xz=mat2(c,-k,k,c)*tg.xz*(1.+s*(.5+r.z*.9)); tg.y+=s*(r.w-.5)*2.6; tg+=f*s*.8; } // vortex
         else if(uMode<2.5){ vec3 d=normalize(pa+(r.xyz-.5)*.9+1e-3); tg+=d*s*(1.+r.w*3.4)+f*s*.7; tg.z+=s*r.y*2.2; }          // burst
@@ -35,7 +35,7 @@ export function makeGrains(renderer, scene, size) {
         else { tg+=s*vec3((r.y-.5)*1.4+f.x*.6,3.2-r.z*6.8,(r.w-.5)*1.4); }                                                       // fall
         float air=step(.955,r.w);                                                                                                // a few grains always stay in the air
         vec3 dust=vec3((fract(r.x+uTime*.006*(r.z+.3))-.5)*11.,(r.y-.5)*6.5,(r.z-.62)*9.)+f*.6; tg=mix(tg,dust,air);
-        tg+=flow(tg*.8+r.xyz)*uLoose*(.1+.55*r.x*r.x*r.x);
+        tg+=(f*.8+(r.yzw-.5)*.5)*uLoose*(.1+.5*r.x*r.x*r.x);
         vec3 p=P.xyz, v=V.xyz;
         if(uInit>.5){ vec3 d=normalize(r.xyz-.5); p=vec3((r.x-.5)*13.,(r.y-.5)*8.-1.,(r.z-.5)*9.); v=vec3(0.); }
         float k=mix(17.,44.,r.y); vec3 acc=(tg-p)*k-v*(k*.24+1.2);
@@ -61,7 +61,7 @@ export function makeGrains(renderer, scene, size) {
     fragmentShader: 'uniform float uAdd,uAlpha; varying vec3 vC; varying float vA; varying float vB; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=vA*uAlpha*mix(smoothstep(1.,.35,r),smoothstep(1.,.75,r),vB); if(a<.004) discard; gl_FragColor=vec4(vC*a,a*(1.-uAdd)); }' });
   const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
 
-  return { N, uni, draw: dU, pts, tex,
+  return { N, uni, simScene: quadScene, simCam: quadCam, draw: dU, pts, tex,
     step(dt) {
       uni.uDt.value = dt; uni.tPos.value = A.textures[0]; uni.tVel.value = A.textures[1];
       const old = renderer.getRenderTarget(); renderer.setRenderTarget(B); renderer.render(quadScene, quadCam); renderer.setRenderTarget(old);

@@ -134,7 +134,7 @@ function start() {
     // camera
     const reading = open >= 0 ? 1 : 0; detail += (reading - detail) * (1 - Math.exp(-dt * 5)); ptr.sx += (ptr.x - ptr.sx) * .06; ptr.sy += (ptr.y - ptr.sy) * .06;
     const px = calm ? 0 : ptr.sx, py = calm ? 0 : ptr.sy, arc = calm ? 0 : Math.sin(Math.PI * clamp(et));
-    const az = e.az + px * .1 + arc * .22 * (b % 2 ? 1 : -1), el = e.el + py * -.05 + arc * .05, tall = W / H < .8, dist = e.dist * (tall ? 1.8 : W / H < 1.25 ? 1.16 : 1) * (1 + .1 * arc - .1 * detail) * (1 + (1 - ease(intro)) * .25);
+    const az = e.az + px * .1 + arc * .22 * (b % 2 ? 1 : -1), el = e.el + py * -.05 + arc * .05, tall = W / H < .8, dist = e.dist * (tall ? 1.8 : 1 + Math.max(0, 1.72 - W / H) * .6) * (1 + .1 * arc - .1 * detail) * (1 + (1 - ease(intro)) * .25);
     cam.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist); cam.lookAt(0, 0, 0);
     cam.fov = 35 + Math.min(9, Math.abs(vel) * 3.2) * (calm ? 0 : 1); 
     const side = (i) => ({ left: -1, right: 1, mid: 0 })[secs[i].dataset.obj || 'right'];
@@ -181,20 +181,25 @@ function start() {
 
   make(items[nearest()]); make(items[Math.min(n - 1, nearest() + 1)]);
   const order = items.slice().sort((x, y) => Math.abs(x.i - P) - Math.abs(y.i - P)); const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 60);
-  const warm = () => { const it = order.find((x) => !x.ready); if (!it) return; make(it); it.holder.visible = true; it.u.uDis.value = .5; const c = renderer.compileAsync ? renderer.compileAsync(it.holder, cam, scene) : Promise.resolve(); it.holder.visible = false; c.finally(() => idle(warm)); };
+  const warm = () => { const it = order.find((x) => !x.ready); if (!it) return; make(it); it.holder.visible = true; it.u.uDis.value = .5; const c = renderer.compileAsync ? renderer.compileAsync(it.holder, cam, scene) : Promise.resolve(); it.holder.visible = false; c.finally(() => setTimeout(() => idle(warm), 120)); };
 
   window.__u = { items, make, grains, renderer, info: () => ({ gpu, lv, N: grains.N, calls: renderer.info.render.calls }), 
     shot(p, steps = 70, o = {}) { jump = null; P = p; scrollTo({ top: tops[Math.floor(p)] + (p % 1) * ((tops[Math.floor(p) + 1] || tops[n - 1]) - tops[Math.floor(p)]), behavior: 'instant' }); vel = 0; time = o.time ?? 3; intro = 1; if (o.vel) vel = o.vel; for (let i = 0; i < steps; i++) { const v = vel; frame(1 / 40); vel = o.vel ? v : 0; lens.uniforms.uV.value = o.vel ? clamp(v * .5, -1.3, 1.3) : 0; P = p; } ui(p); draw(); return true; } };
+  if (TEST) { root.classList.add('gl', 'live'); ui(P); return; }
   root.classList.add('gl');
-  if (TEST) { ui(P); return; }
   let last = performance.now(), acc = 0, cnt = 0, tried = 0, ema = 0; ui(P);
-  renderer.setAnimationLoop((now) => {
+  // compile everything on stage in the background, then lift the curtain
+  const lensScene = new THREE.Scene(); lensScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lens.material));
+  let lifted = false; const lift0 = () => { if (lifted) return; lifted = true; window.__u.ready = performance.now(); last = performance.now(); renderer.setAnimationLoop(tick); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('live'))); setTimeout(() => idle(warm), 2600); };
+  { let pp = P; const idleUi = () => { if (lifted) return; pp = scrollP(); P = pp; ui(pp); requestAnimationFrame(idleUi); }; idleUi(); }
+  frame(.001, 0); 
+  Promise.all([[scene, cam], [grains.simScene, grains.simCam], [lensScene, cam]].map(([s, c]) => (renderer.compileAsync ? renderer.compileAsync(s, c) : Promise.resolve()))).then(lift0, lift0);
+  function tick(now) {
     const dt = clamp((now - last) / 1000, .001, .05), raw = now - last; last = now; if (document.hidden) return;
     frame(dt); draw(); ui(P);
     ema = ema ? ema * .95 + raw * .05 : raw; window.__u.ms = ema; if (raw < 200) { acc += raw; cnt++; }
     if (cnt === 90) { const ms = acc / 90; acc = cnt = 0; if (ms > 25 && tried < 4 && time > 4) { tried++; if (tried === 1) { dprCap = 1; resize(); } else if (tried === 2) { key.castShadow = false; grains.pts.geometry.setDrawRange(0, grains.N * .6 | 0); } else if (tried === 3) { bloom.enabled = false; } else { dprCap = .75; resize(); } } }
-  });
-  idle(warm);
+  }
   canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); root.classList.remove('gl'); root.classList.add('nogl'); });
 }
 let ok = true;

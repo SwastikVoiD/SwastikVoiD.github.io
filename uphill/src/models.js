@@ -84,7 +84,9 @@ function capsuleShape(l, w1, w2, holes = []) {           // tapered link outline
 const G = (...kids) => { const g = new THREE.Group(); kids.forEach((k) => g.add(k)); return g; };
 
 // ------------------------------------------------------------------ the stone
-export function boulder(u, seams = 0) {
+let rock;
+function rockShape() {
+  if (rock) return rock;
   const R = rng(7), planes = [];
   for (let i = 0; i < 26; i++) {
     const n = V3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).normalize();
@@ -100,6 +102,10 @@ export function boulder(u, seams = 0) {
     p.setXYZ(i, d.x * r * 1.08, d.y * r * .94, d.z * r);
   }
   g.computeVertexNormals();
+  return (rock = g);
+}
+export function boulder(u, seams = 0) {
+  const g = rockShape();
   const uSeam = { value: seams };
   const mat = patch(new THREE.MeshStandardMaterial({ color: 0x8d7f74, roughness: .92, metalness: 0 }), u, {
     key: 'stone', uniforms: { uSeam },
