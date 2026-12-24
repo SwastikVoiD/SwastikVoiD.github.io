@@ -38,7 +38,7 @@ const SCREENS = {
 };
 // pick grains where the drawing is bright
 function ink(c, n, R) { const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, cd = new Float32Array(w * h); let s = 0; for (let i = 0; i < w * h; i++) { s += d[i * 4 + 3] / 255; cd[i] = s; } const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = ((i * .8191725134 + .5) % 1) * s; let lo = 0, hi = cd.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cd[m] < v) lo = m + 1; else hi = m; } o.set([(lo % w + R()) / w - .5, .5 - (Math.floor(lo / w) + R()) / h, d[lo * 4 + 3] / 255], i * 3); } return o; }
-const mixi = (a, b, t) => a + (b - a) * t, hideMat = () => new THREE.MeshBasicMaterial({ color: new THREE.Color(.03, .034, .043), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
+const mixi = (a, b, t) => a + (b - a) * t, hideMat = () => new THREE.MeshBasicMaterial({ color: new THREE.Color(.002, .004, .012), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
 export function sheet(key) {
   const c = front(key), H = 3.7, W = H * 1040 / 1340, bend = (x, y) => .16 * Math.sin(x * 1.5 + .5) + .09 * Math.sin(y * 1.1 - .4) + .05 * x * y, root = new THREE.Group(), back = [[.1, -.07, -.16, .05], [-.12, .04, -.3, -.07]];
   const pg = new THREE.PlaneGeometry(W, H, 30, 30), q = pg.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, bend(q.getX(i), q.getY(i)) - .02); const m = new THREE.Mesh(pg, hideMat()); m.userData.skip = true; root.add(m); root.rotation.set(-.12, .28, .05);

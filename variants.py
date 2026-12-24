@@ -510,7 +510,7 @@ a:hover .pv{{transform:translateY(-4px)}}
 <h1>Ten versions of the site</h1>
 <p>Same work, ten designs. Open each, click around, then say which one to keep, or which parts of each to combine.</p>
 <h2>Cinematic, in 3D</h2>
-<ul class="big"><li><a href="/versions/dust/"><img class="pv" src="/versions/shots/dust.jpg" alt="" width="1440" height="810"><b>Beads</b><span>A full site in one cold colour. Every object, front page and screen is built from the same beads, and they carry over as you move between pages.</span></a></li><li><a href="/versions/uphill/"><img class="pv" src="/versions/shots/uphill.jpg" alt="" width="1440" height="810"><b>Uphill</b><span>One stone, pushed uphill as you scroll. It breaks into dust and the dust becomes every project as a 3D object, from the ground to a star-forming cloud, then falls back down through the failures.</span></a></li></ul>
+<ul class="big"><li><a href="/versions/dust/"><img class="pv" src="/versions/shots/dust.jpg" alt="" width="1440" height="810"><b>Beads</b><span>A full site in black, blue and a little white. Every object, front page and screen is built from the same beads, and they carry over as you move between pages.</span></a></li><li><a href="/versions/uphill/"><img class="pv" src="/versions/shots/uphill.jpg" alt="" width="1440" height="810"><b>Uphill</b><span>One stone, pushed uphill as you scroll. It breaks into dust and the dust becomes every project as a 3D object, from the ground to a star-forming cloud, then falls back down through the failures.</span></a></li></ul>
 <h2>Sci-fi</h2>
 <ul>{sci_items}</ul>
 <h2>Earlier versions</h2>

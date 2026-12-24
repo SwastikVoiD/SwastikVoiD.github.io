@@ -11,7 +11,7 @@ const PI = Math.PI, TAU = PI * 2;
 // ------------------------------------------------------------------ materials
 // Nothing here is ever drawn. A surface only hides the grains behind it, and tells the grains on it how bright and how glossy they are.
 function blocker(u, side) {
-  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(.02, .0235, .031), side, polygonOffset: true, polygonOffsetFactor: 2.6, polygonOffsetUnits: 10 });
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(.0015, .003, .009), side, polygonOffset: true, polygonOffsetFactor: 2.6, polygonOffsetUnits: 10 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTL; uniform mat4 uInv;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -339,7 +339,7 @@ export function satellite(u) {
   // dish + star tracker
   top.add(mesh(lathe([[.001, 0], [.15, .02], [.3, .085], [.42, .18], [.43, .19], [.3, .1], [.001, .012]], 72), M.white, [.12, .95, 0], [-.4, 0, .15]), mesh(cyl(.02, .3), M.alu, [.12, 1.02, .06], [-.4, 0, .15]), mesh(cyl(.09, .26, 32, .13), M.black, [-.4, .95, .25], [.5, 0, .3]));
   const st = { ax: 0, ay: 0, vx: 0, vy: 0 };
-  return { group: root, track: bus, scale: .8, update: (t, c) => {               // the pointer knocks it; it steadies itself
+  return { group: root, track: bus, scale: .7, update: (t, c) => {               // the pointer knocks it; it steadies itself
     st.vx += (-9 * st.ax - 3.2 * st.vx) * c.dt + c.dpy * -2.4; st.vy += (-9 * st.ay - 3.2 * st.vy) * c.dt + c.dpx * 2.4;
     st.ax += st.vx * c.dt; st.ay += st.vy * c.dt;
     bus.rotation.set(.35 + st.ax, -.55 + st.ay + t * .03, .12 - st.vy * .05);
