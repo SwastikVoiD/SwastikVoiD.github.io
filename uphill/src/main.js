@@ -197,7 +197,7 @@ function start() {
   function tick(now) {
     const dt = clamp((now - last) / 1000, .001, .05), raw = now - last; last = now; if (document.hidden) return;
     frame(dt); draw(); ui(P);
-    ema = ema ? ema * .95 + raw * .05 : raw; window.__u.ms = ema; if (raw < 200) { acc += raw; cnt++; }
+    ema = ema ? ema * .95 + raw * .05 : raw; window.__u.ms = ema; if (raw < 200 && items.every((i) => i.ready)) { acc += raw; cnt++; }
     if (cnt === 90) { const ms = acc / 90; acc = cnt = 0; if (ms > 25 && tried < 4 && time > 4) { tried++; if (tried === 1) { dprCap = 1; resize(); } else if (tried === 2) { key.castShadow = false; grains.pts.geometry.setDrawRange(0, grains.N * .6 | 0); } else if (tried === 3) { bloom.enabled = false; } else { dprCap = .75; resize(); } } }
   }
   canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); root.classList.remove('gl'); root.classList.add('nogl'); });
