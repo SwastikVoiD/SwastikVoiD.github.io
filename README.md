@@ -14,6 +14,12 @@ Source in `uphill/`: objects in `src/models.js`, places in `src/world.js`, parti
 words in `site.py`, styles in `uphill.css`. Build with `cd uphill && npm install && python3 site.py`; it writes `versions/uphill/`.
 Uses three.js (MIT) and the Special Gothic fonts (SIL Open Font License), both served from this site.
 
+## Beads (3D site)
+
+Source in `dust/`: objects in `src/models.js`, newspapers and screens in `src/panels.js`, turning them into beads in `src/cloud.js`, movement and light in `src/grains.js`,
+the room in `src/stage.js`, camera, scrolling and page changes in `src/main.js`, words in `site.py`, styles in `dust.css`. Build with `cd dust && npm install && python3 site.py`; it writes `versions/dust/`.
+Uses three.js (MIT) and Tektur, Lexend, Martian Mono, Playfair Display and UnifrakturMaguntia (SIL Open Font License), all served from this site.
+
 ## Versions
 
 `variants.py` builds alternative designs from the same content into `versions/` (notebook, trajectory, index).
