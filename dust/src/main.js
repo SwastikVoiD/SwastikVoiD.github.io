@@ -85,7 +85,7 @@ function bindIndex() {
 
 // ------------------------------------------------------------------ 3D
 function start() {
-  const canvas = $('#gl'), mobile = matchMedia('(max-width: 820px)').matches || matchMedia('(pointer: coarse)').matches;
+  const canvas = $('#gl'), mobile = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }), ctx = renderer.getContext(), info = ctx.getExtension('WEBGL_debug_renderer_info'), gpu = info ? ctx.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
   const weak = /SwiftShader|llvmpipe|Basic Render|Mali-4|Adreno \(TM\) [345]|Intel.*(HD|UHD) Graphics/i.test(gpu), lv = params.has('q') ? +params.get('q') : mobile || weak ? 1 : 2;
   const tier = [{ size: 256, dpr: 1, ss: 0, copies: 1 }, { size: 400, dpr: 1.5, ss: 0, copies: 2 }, { size: 768, dpr: 1.75, ss: 4, copies: 4 }][lv];
